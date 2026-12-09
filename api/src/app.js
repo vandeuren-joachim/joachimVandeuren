@@ -1,6 +1,11 @@
 import cors from 'cors';
 import express from 'express';
 import { config } from './config.js';
+import { errorHandler } from './errors.js';
+import authRouter from './routes/auth.js';
+import companiesRouter from './routes/companies.js';
+import clientsRouter from './routes/clients.js';
+import usersRouter from './routes/users.js';
 
 export const app = express();
 
@@ -10,3 +15,15 @@ app.use(express.json({ limit: '1mb' }));
 app.get('/api/health', (_request, response) => {
   response.json({ status: 'ok' });
 });
+
+app.use('/api/auth', authRouter);
+app.use('/api/companies', companiesRouter);
+app.use('/api/clients', clientsRouter);
+app.use('/api/users', usersRouter);
+
+app.use((_request, response) => {
+  response.status(404).json({
+    error: { code: 'NOT_FOUND', message: 'The requested endpoint does not exist.' }
+  });
+});
+app.use(errorHandler);
