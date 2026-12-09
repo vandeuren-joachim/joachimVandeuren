@@ -73,8 +73,11 @@ router.get('/', authorize('badgeowners:read'), async (request, response) => {
     `SELECT bo.id, bo.company_id AS companyId, c.name AS companyName,
             bo.badge_number AS badgeNumber, bo.first_name AS firstName,
             bo.last_name AS lastName, bo.phone, bo.owner_type AS ownerType,
-            bo.status, bo.expires_at AS expiresAt, u.email,
-            b.serial_number AS serialNumber, b.status AS badgeStatus
+            bo.status,
+            DATE_FORMAT(bo.expires_at, '%Y-%m-%dT%H:%i:%s.000Z') AS expiresAt,
+            u.email,
+            b.serial_number AS serialNumber, b.status AS badgeStatus,
+            DATE_FORMAT(b.valid_until, '%Y-%m-%dT%H:%i:%s.000Z') AS badgeValidUntil
      FROM badge_owners bo
      JOIN companies c ON c.id = bo.company_id
      JOIN users u ON u.id = bo.user_id
@@ -200,8 +203,11 @@ router.get('/:id', authorize('badgeowners:read'), async (request, response) => {
     `SELECT bo.id, bo.company_id AS companyId, c.name AS companyName,
             bo.badge_number AS badgeNumber, bo.first_name AS firstName,
             bo.last_name AS lastName, bo.phone, bo.owner_type AS ownerType,
-            bo.status, bo.expires_at AS expiresAt, u.email,
-            b.serial_number AS serialNumber, b.status AS badgeStatus
+            bo.status,
+            DATE_FORMAT(bo.expires_at, '%Y-%m-%dT%H:%i:%s.000Z') AS expiresAt,
+            u.email,
+            b.serial_number AS serialNumber, b.status AS badgeStatus,
+            DATE_FORMAT(b.valid_until, '%Y-%m-%dT%H:%i:%s.000Z') AS badgeValidUntil
      FROM badge_owners bo
      JOIN companies c ON c.id = bo.company_id
      JOIN users u ON u.id = bo.user_id

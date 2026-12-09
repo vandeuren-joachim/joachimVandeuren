@@ -60,7 +60,8 @@ export interface Badgeowner {
   expiresAt: string | null;
   email: string;
   serialNumber: string;
-  badgeStatus: BadgeownerStatus;
+  badgeStatus: BadgeownerStatus | null;
+  badgeValidUntil: string | null;
 }
 
 export interface BadgeownerDetails extends Badgeowner {
