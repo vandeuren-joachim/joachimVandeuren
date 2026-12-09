@@ -1,0 +1,65 @@
+<p>admin-accounts works!</p>
+<app-page-header title="Administrative accounts" />
+<div class="content-inner">
+  <app-alert-banner [message]="error()" kind="error" />
+  <app-alert-banner [message]="notice()" kind="success" />
+  @if (isLoading()) {
+    <p class="loading-state" role="status">Loading workspace data...</p>
+  }
+
+  <section class="panel" aria-labelledby="users-title">
+    <div class="panel-heading">
+      <div>
+        <p class="eyebrow">PLATFORM ACCESS</p>
+        <h2 id="users-title">Administrative accounts</h2>
+      </div>
+      <span class="count-pill">{{ adminUsers().length }} records</span>
+    </div>
+    <details class="form-disclosure">
+      <summary>Create NOC or Security account</summary>
+      <form class="form-grid" (submit)="submitAdmin($event)" novalidate>
+        <div class="field">
+          <label for="admin-email">Email address</label>
+          <input id="admin-email" type="email" autocomplete="email" [formField]="adminForm.email" />
+        </div>
+        <div class="field">
+          <label for="admin-role">Role</label>
+          <select id="admin-role" [formField]="adminForm.role">
+            <option value="noc_admin">NOC admin</option>
+            <option value="security">Security</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="admin-password">Initial password</label>
+          <input id="admin-password" type="password" autocomplete="new-password" [formField]="adminForm.password" />
+          <small>Use at least 12 characters.</small>
+        </div>
+        <div class="form-actions"><button type="submit" [disabled]="isLoading()">Create account</button></div>
+      </form>
+    </details>
+    <div class="table-wrap">
+      <table>
+        <caption>Superadmin, NOC and Security accounts</caption>
+        <thead><tr><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Action</th></tr></thead>
+        <tbody>
+          @for (account of adminUsers(); track account.id) {
+            <tr>
+              <td>{{ account.email }}</td>
+              <td>{{ account.role.replace('_', ' ') }}</td>
+              <td><span class="status-pill" [class.status-inactive]="account.status !== 'active'">{{ account.status }}</span></td>
+              <td>
+                <button class="text-button" type="button" [disabled]="isCurrentUser(account)"
+                        [attr.aria-label]="isCurrentUser(account) ? 'Your account cannot be disabled here' : (account.status === 'active' ? 'Disable account' : 'Enable account')"
+                        (click)="changeUserStatus(account)">
+                  {{ isCurrentUser(account) ? 'Current account' : (account.status === 'active' ? 'Disable' : 'Enable') }}
+                </button>
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="4" class="empty-cell">No administrative accounts found.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>

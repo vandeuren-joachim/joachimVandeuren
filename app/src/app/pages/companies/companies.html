@@ -1,0 +1,45 @@
+<p>companies works!</p>
+<app-page-header title="Companies" />
+<div class="content-inner">
+  <app-alert-banner [message]="error()" kind="error" />
+  <app-alert-banner [message]="notice()" kind="success" />
+  @if (isLoading()) {
+    <p class="loading-state" role="status">Loading workspace data...</p>
+  }
+
+  <section class="panel" aria-labelledby="companies-title">
+    <div class="panel-heading">
+      <div>
+        <p class="eyebrow">ORGANIZATION</p>
+        <h2 id="companies-title">Companies</h2>
+      </div>
+      <span class="count-pill">{{ companies().length }} records</span>
+    </div>
+    <details class="form-disclosure">
+      <summary>Add company</summary>
+      <form class="inline-form" (submit)="submitCompany($event)" novalidate>
+        <div class="field">
+          <label for="company-name">Company name</label>
+          <input id="company-name" autocomplete="organization" [formField]="companyForm.name" />
+        </div>
+        <button type="submit" [disabled]="isLoading()">Create company</button>
+      </form>
+    </details>
+    <div class="table-wrap">
+      <table>
+        <caption>Companies registered in the system</caption>
+        <thead><tr><th scope="col">Company</th><th scope="col">Created</th></tr></thead>
+        <tbody>
+          @for (company of companies(); track company.id) {
+            <tr>
+              <td class="primary-cell">{{ company.name }}</td>
+              <td>{{ company.createdAt ? (company.createdAt | date: 'mediumDate') : '—' }}</td>
+            </tr>
+          } @empty {
+            <tr><td colspan="2" class="empty-cell">No companies found.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>

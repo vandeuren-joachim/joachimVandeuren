@@ -1,0 +1,72 @@
+<p>clients works!</p>
+<app-page-header title="Client accounts" />
+<div class="content-inner">
+  <app-alert-banner [message]="error()" kind="error" />
+  <app-alert-banner [message]="notice()" kind="success" />
+  @if (isLoading()) {
+    <p class="loading-state" role="status">Loading workspace data...</p>
+  }
+
+  <section class="panel" aria-labelledby="clients-title">
+    <div class="panel-heading">
+      <div>
+        <p class="eyebrow">ACCOUNT MANAGEMENT</p>
+        <h2 id="clients-title">Client accounts</h2>
+      </div>
+      <span class="count-pill">{{ clients().length }} records</span>
+    </div>
+    @if (isCompanyAdmin()) {
+      <details class="form-disclosure">
+        <summary>Create client account</summary>
+        <form class="form-grid" (submit)="submitClient($event)" novalidate>
+          <div class="field">
+            <label for="client-company">Company</label>
+            <select id="client-company" [formField]="clientForm.companyId">
+              <option value="">Select a company</option>
+              @for (company of companies(); track company.id) {
+                <option [value]="company.id">{{ company.name }}</option>
+              }
+            </select>
+          </div>
+          <div class="field">
+            <label for="client-email">Email address</label>
+            <input id="client-email" type="email" autocomplete="email" [formField]="clientForm.email" />
+          </div>
+          <div class="field">
+            <label for="client-password">Initial password</label>
+            <input id="client-password" type="password" autocomplete="new-password" [formField]="clientForm.password" />
+            <small>Use at least 12 characters.</small>
+          </div>
+          <div class="form-actions"><button type="submit" [disabled]="isLoading()">Create client</button></div>
+        </form>
+      </details>
+    }
+    <div class="table-wrap">
+      <table>
+        <caption>Client accounts and their company association</caption>
+        <thead>
+          <tr>
+            <th scope="col">Email</th>
+            <th scope="col">Company</th>
+            <th scope="col">Status</th>
+            @if (isCompanyAdmin()) { <th scope="col">Action</th> }
+          </tr>
+        </thead>
+        <tbody>
+          @for (client of clients(); track client.id) {
+            <tr>
+              <td>{{ client.email }}</td>
+              <td>{{ client.companyName }}</td>
+              <td><span class="status-pill" [class.status-inactive]="client.status !== 'active'">{{ client.status }}</span></td>
+              @if (isCompanyAdmin()) {
+                <td><button class="text-button" type="button" (click)="changeClientStatus(client)">{{ client.status === 'active' ? 'Disable' : 'Enable' }}</button></td>
+              }
+            </tr>
+          } @empty {
+            <tr><td [attr.colspan]="isCompanyAdmin() ? 4 : 3" class="empty-cell">No client accounts found.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
