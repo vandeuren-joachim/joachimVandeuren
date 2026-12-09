@@ -49,13 +49,20 @@ test('login rejects invalid credentials and returns a role-scoped token', async 
 });
 
 test('client can create a company-scoped badgeowner but cannot manage clients', async () => {
+  const client = await login('client@example.com', 'Client123!');
+  const halls = await request(app)
+    .get('/api/locations/halls')
+    .set('Authorization', `Bearer ${client.token}`);
+  assert.equal(halls.status, 200);
+  assert.ok(halls.body.halls.length >= 3);
+  assert.ok(new Set(halls.body.halls.map((hall) => String(hall.dataCenterId))).size >= 2);
+
   const [rooms] = await pool.execute(
     'SELECT id, company_id AS companyId FROM server_rooms WHERE name = ?',
     ['Acme Room 01']
   );
   assert.ok(rooms.length);
 
-  const client = await login('client@example.com', 'Client123!');
   const denied = await request(app)
     .get('/api/clients')
     .set('Authorization', `Bearer ${client.token}`);

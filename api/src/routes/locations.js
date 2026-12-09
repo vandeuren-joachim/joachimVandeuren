@@ -85,6 +85,30 @@ router.post(
   }
 );
 
+router.get('/halls', authorize('rooms:read'), async (request, response) => {
+  const dataCenterId = request.query.dataCenterId;
+  const parameters = [];
+  let where = '';
+  if (dataCenterId !== undefined) {
+    const parsedId = Number(dataCenterId);
+    if (!Number.isSafeInteger(parsedId) || parsedId <= 0) {
+      throw new ApiError(400, 'INVALID_DATA_CENTER_ID', 'dataCenterId must be a positive integer.');
+    }
+    where = 'WHERE h.data_center_id = ?';
+    parameters.push(parsedId);
+  }
+  const [halls] = await pool.execute(
+    `SELECT h.id, h.data_center_id AS dataCenterId,
+            dc.name AS dataCenterName, h.name
+     FROM halls h
+     JOIN data_centers dc ON dc.id = h.data_center_id
+     ${where}
+     ORDER BY dc.name, h.name`,
+    parameters
+  );
+  response.json({ halls });
+});
+
 router.get('/rooms', authorize('rooms:read'), async (request, response) => {
   const companyId = request.user.role === 'client' ? request.user.companyId : request.query.companyId;
   const parameters = [];
