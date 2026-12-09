@@ -1,4 +1,3 @@
-<p>alert-banner works!</p>
 @if (message()) {
   <div class="alert" [class.alert-error]="kind() === 'error'" [class.alert-success]="kind() === 'success'"
        [attr.role]="kind() === 'error' ? 'alert' : 'status'"
