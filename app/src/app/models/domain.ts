@@ -30,6 +30,7 @@ export interface DataCenter {
 export interface Hall {
   id: Identifier;
   dataCenterId: Identifier;
+  dataCenterName: string;
   name: string;
 }
 

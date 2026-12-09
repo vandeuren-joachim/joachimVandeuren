@@ -266,6 +266,70 @@
               </div>
               <span class="count-pill">{{ rooms().length }} records</span>
             </div>
+            @if (isSuperadmin()) {
+              <details class="form-disclosure">
+                <summary>Manage datacenters, halls and rooms</summary>
+                <div class="form-grid location-forms">
+                  <form class="location-form" (submit)="submitDataCenter($event)" novalidate>
+                    <h3>Add datacenter</h3>
+                    <div class="field">
+                      <label for="datacenter-name">Datacenter name</label>
+                      <input id="datacenter-name" [formField]="dataCenterForm.name" />
+                    </div>
+                    <div class="field">
+                      <label for="datacenter-address">Address</label>
+                      <input id="datacenter-address" autocomplete="street-address" [formField]="dataCenterForm.address" />
+                    </div>
+                    <button type="submit" [disabled]="isLoading()">Create datacenter</button>
+                  </form>
+
+                  <form class="location-form" (submit)="submitHall($event)" novalidate>
+                    <h3>Add hall</h3>
+                    <div class="field">
+                      <label for="hall-datacenter">Datacenter</label>
+                      <select id="hall-datacenter" [formField]="hallForm.dataCenterId">
+                        <option value="">Select a datacenter</option>
+                        @for (dataCenter of dataCenters(); track dataCenter.id) {
+                          <option [value]="dataCenter.id">{{ dataCenter.name }}</option>
+                        }
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label for="hall-name">Hall name</label>
+                      <input id="hall-name" [formField]="hallForm.name" />
+                    </div>
+                    <button type="submit" [disabled]="isLoading()">Create hall</button>
+                  </form>
+
+                  <form class="location-form" (submit)="submitRoom($event)" novalidate>
+                    <h3>Add server room</h3>
+                    <div class="field">
+                      <label for="room-hall">Hall</label>
+                      <select id="room-hall" [formField]="roomForm.hallId">
+                        <option value="">Select a hall</option>
+                        @for (hall of halls(); track hall.id) {
+                          <option [value]="hall.id">{{ hall.dataCenterName }} / {{ hall.name }}</option>
+                        }
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label for="room-company">Company</label>
+                      <select id="room-company" [formField]="roomForm.companyId">
+                        <option value="">Select a company</option>
+                        @for (company of companies(); track company.id) {
+                          <option [value]="company.id">{{ company.name }}</option>
+                        }
+                      </select>
+                    </div>
+                    <div class="field">
+                      <label for="room-name">Room name</label>
+                      <input id="room-name" [formField]="roomForm.name" />
+                    </div>
+                    <button type="submit" [disabled]="isLoading()">Create room</button>
+                  </form>
+                </div>
+              </details>
+            }
             <div class="table-wrap">
               <table>
                 <caption>Server rooms organized by datacenter and hall</caption>

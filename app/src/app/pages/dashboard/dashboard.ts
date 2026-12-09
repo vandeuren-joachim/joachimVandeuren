@@ -10,6 +10,8 @@ import {
   BadgeownerProfile,
   ClientAccount,
   Company,
+  DataCenter,
+  Hall,
   ManagedUser,
   ServerRoom
 } from '../../models/domain';
@@ -79,6 +81,8 @@ export class Dashboard implements OnInit {
   protected readonly error = signal('');
   protected readonly notice = signal('');
   protected readonly companies = signal<Company[]>([]);
+  protected readonly dataCenters = signal<DataCenter[]>([]);
+  protected readonly halls = signal<Hall[]>([]);
   protected readonly clients = signal<ClientAccount[]>([]);
   protected readonly adminUsers = signal<ManagedUser[]>([]);
   protected readonly rooms = signal<ServerRoom[]>([]);
@@ -157,6 +161,25 @@ export class Dashboard implements OnInit {
     required(schema.lastName, { message: 'Enter your last name.' });
   });
 
+  protected readonly dataCenterModel = signal({ name: '', address: '' });
+  protected readonly dataCenterForm = form(this.dataCenterModel, (schema) => {
+    required(schema.name, { message: 'Enter a datacenter name.' });
+    required(schema.address, { message: 'Enter a datacenter address.' });
+  });
+
+  protected readonly hallModel = signal({ dataCenterId: '', name: '' });
+  protected readonly hallForm = form(this.hallModel, (schema) => {
+    required(schema.dataCenterId, { message: 'Select a datacenter.' });
+    required(schema.name, { message: 'Enter a hall name.' });
+  });
+
+  protected readonly roomModel = signal({ hallId: '', companyId: '', name: '' });
+  protected readonly roomForm = form(this.roomModel, (schema) => {
+    required(schema.hallId, { message: 'Select a hall.' });
+    required(schema.companyId, { message: 'Select a company.' });
+    required(schema.name, { message: 'Enter a server room name.' });
+  });
+
   ngOnInit(): void {
     if (this.user()?.role === 'badgeowner') {
       void this.selectSection('profile');
@@ -185,6 +208,16 @@ export class Dashboard implements OnInit {
           break;
         case 'rooms':
           this.rooms.set(await firstValueFrom(this.api.rooms()));
+          if (this.isSuperadmin()) {
+            const [dataCenters, halls, companies] = await Promise.all([
+              firstValueFrom(this.api.dataCenters()),
+              firstValueFrom(this.api.halls()),
+              firstValueFrom(this.api.companies())
+            ]);
+            this.dataCenters.set(dataCenters);
+            this.halls.set(halls);
+            this.companies.set(companies);
+          }
           break;
         case 'badgeowners': {
           const [owners, rooms] = await Promise.all([
@@ -239,6 +272,51 @@ export class Dashboard implements OnInit {
         this.companyModel.set({ name: '' });
         this.notice.set('Company created.');
         this.companies.set(await firstValueFrom(this.api.companies()));
+      });
+    });
+  }
+
+  protected submitDataCenter(event: SubmitEvent): void {
+    event.preventDefault();
+    submit(this.dataCenterForm, async () => {
+      await this.runAction(async () => {
+        const location = this.dataCenterModel();
+        const created = await firstValueFrom(this.api.createDataCenter(location.name, location.address));
+        this.dataCenterModel.set({ name: '', address: '' });
+        this.hallModel.update((hall) => ({ ...hall, dataCenterId: String(created.dataCenter.id) }));
+        this.dataCenters.set(await firstValueFrom(this.api.dataCenters()));
+        this.notice.set('Datacenter created.');
+      });
+    });
+  }
+
+  protected submitHall(event: SubmitEvent): void {
+    event.preventDefault();
+    submit(this.hallForm, async () => {
+      await this.runAction(async () => {
+        const hall = this.hallModel();
+        const created = await firstValueFrom(this.api.createHall(Number(hall.dataCenterId), hall.name));
+        this.hallModel.update((current) => ({ ...current, name: '' }));
+        this.roomModel.update((room) => ({ ...room, hallId: String(created.hall.id) }));
+        this.halls.set(await firstValueFrom(this.api.halls()));
+        this.notice.set('Hall created.');
+      });
+    });
+  }
+
+  protected submitRoom(event: SubmitEvent): void {
+    event.preventDefault();
+    submit(this.roomForm, async () => {
+      await this.runAction(async () => {
+        const room = this.roomModel();
+        await firstValueFrom(this.api.createRoom(
+          Number(room.hallId),
+          Number(room.companyId),
+          room.name
+        ));
+        this.roomModel.update((current) => ({ ...current, name: '' }));
+        this.rooms.set(await firstValueFrom(this.api.rooms()));
+        this.notice.set('Server room created.');
       });
     });
   }

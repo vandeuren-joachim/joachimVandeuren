@@ -210,6 +210,27 @@ summary:focus-visible {
   align-self: end;
 }
 
+.location-forms {
+  align-items: start;
+  max-width: none;
+}
+
+.location-form {
+  align-content: start;
+  background: #f8fafb;
+  border: 1px solid #e1e9eb;
+  border-radius: .55rem;
+  display: grid;
+  gap: .75rem;
+  padding: 1rem;
+}
+
+.location-form h3 {
+  color: #263d47;
+  font-size: .95rem;
+  margin: 0;
+}
+
 button[type="submit"],
 .access-editor > button {
   background: #17685d;

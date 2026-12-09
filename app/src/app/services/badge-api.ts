@@ -39,6 +39,11 @@ export class BadgeApi {
       .pipe(map((response) => response.dataCenters));
   }
 
+  halls(): Observable<Hall[]> {
+    return this.http.get<{ halls: Hall[] }>(`${this.baseUrl}/locations/halls`)
+      .pipe(map((response) => response.halls));
+  }
+
   rooms(): Observable<ServerRoom[]> {
     return this.http.get<{ rooms: ServerRoom[] }>(`${this.baseUrl}/locations/rooms`)
       .pipe(map((response) => response.rooms));
