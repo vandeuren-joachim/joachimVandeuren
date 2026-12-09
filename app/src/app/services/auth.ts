@@ -1,70 +1,72 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Service, computed, inject, signal } from '@angular/core';
-import { tap } from 'rxjs';
+import { Observable, catchError, map, of, shareReplay, tap, throwError } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { LoginResponse, User } from '../models/user';
+import { AuthResponse, User } from '../models/user';
 
 @Service()
 export class Auth {
   private readonly http = inject(HttpClient);
-  private readonly initialUser = this.readUser();
-  readonly currentUser = signal<User | null>(this.initialUser);
-  readonly token = signal<string | null>(
-    this.initialUser ? sessionStorage.getItem('accessToken') : null
-  );
-  readonly isAuthenticated = computed(() => this.token() !== null && this.currentUser() !== null);
+  readonly currentUser = signal<User | null>(null);
+  readonly csrfToken = signal<string | null>(null);
+  readonly isAuthenticated = computed(() => this.currentUser() !== null);
+  private sessionChecked = false;
+  private restoreSessionRequest?: Observable<User | null>;
+
+  constructor() {
+    sessionStorage.removeItem('accessToken');
+    sessionStorage.removeItem('currentUser');
+  }
 
   login(email: string, password: string) {
     return this.http
-      .post<LoginResponse>(`${environment.apiUrl}/auth/login`, { email, password })
+      .post<AuthResponse>(`${environment.apiUrl}/auth/login`, { email, password })
+      .pipe(tap((response) => this.setSession(response)));
+  }
+
+  restoreSession(): Observable<User | null> {
+    if (this.sessionChecked) {
+      return of(this.currentUser());
+    }
+    if (this.restoreSessionRequest) {
+      return this.restoreSessionRequest;
+    }
+
+    this.restoreSessionRequest = this.http
+      .get<AuthResponse>(`${environment.apiUrl}/auth/me`)
       .pipe(
-        tap((response) => {
-          sessionStorage.setItem('accessToken', response.token);
-          sessionStorage.setItem('currentUser', JSON.stringify(response.user));
-          this.token.set(response.token);
-          this.currentUser.set(response.user);
-        })
+        tap((response) => this.setSession(response)),
+        map((response) => response.user),
+        catchError((error: unknown) => {
+          this.restoreSessionRequest = undefined;
+          if (error instanceof HttpErrorResponse && error.status === 401) {
+            this.clearSession();
+            return of(null);
+          }
+          return throwError(() => error);
+        }),
+        shareReplay({ bufferSize: 1, refCount: false })
       );
+    return this.restoreSessionRequest;
   }
 
-  logout(): void {
-    sessionStorage.removeItem('accessToken');
-    sessionStorage.removeItem('currentUser');
-    this.token.set(null);
+  logout() {
+    return this.http
+      .post<void>(`${environment.apiUrl}/auth/logout`, {})
+      .pipe(tap(() => this.clearSession()));
+  }
+
+  private setSession(response: AuthResponse): void {
+    this.currentUser.set(response.user);
+    this.csrfToken.set(response.csrfToken);
+    this.sessionChecked = true;
+    this.restoreSessionRequest = undefined;
+  }
+
+  private clearSession(): void {
     this.currentUser.set(null);
-  }
-
-  private readUser(): User | null {
-    const stored = sessionStorage.getItem('currentUser');
-    if (!stored) {
-      return null;
-    }
-    try {
-      const user: unknown = JSON.parse(stored);
-      if (this.isUser(user)) {
-        return user;
-      }
-    } catch (error) {
-      if (!(error instanceof SyntaxError)) {
-        throw error;
-      }
-    }
-
-    if (stored) {
-      sessionStorage.removeItem('currentUser');
-      sessionStorage.removeItem('accessToken');
-    }
-    return null;
-  }
-
-  private isUser(value: unknown): value is User {
-    if (typeof value !== 'object' || value === null) {
-      return false;
-    }
-    const user = value as Record<string, unknown>;
-    return typeof user['id'] === 'string'
-      && typeof user['email'] === 'string'
-      && ['superadmin', 'noc_admin', 'security', 'client', 'badgeowner'].includes(String(user['role']))
-      && (typeof user['companyId'] === 'string' || user['companyId'] === null);
+    this.csrfToken.set(null);
+    this.sessionChecked = true;
+    this.restoreSessionRequest = undefined;
   }
 }

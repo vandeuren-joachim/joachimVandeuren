@@ -252,8 +252,13 @@ export class Dashboard implements OnInit {
   }
 
   protected async logout(): Promise<void> {
-    this.auth.logout();
-    await this.router.navigateByUrl('/login');
+    this.error.set('');
+    try {
+      await firstValueFrom(this.auth.logout());
+      await this.router.navigateByUrl('/login');
+    } catch (error) {
+      this.error.set(getErrorMessage(error));
+    }
   }
 
   protected closeRoomAccess(): void {

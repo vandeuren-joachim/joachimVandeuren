@@ -3,11 +3,14 @@ import { inject } from '@angular/core';
 import { Auth } from './auth';
 
 export const authInterceptor: HttpInterceptorFn = (request, next) => {
-  const token = inject(Auth).token();
-  if (!token || !request.url.startsWith('/api/')) {
+  if (!request.url.startsWith('/api/')) {
     return next(request);
   }
+
+  const csrfToken = inject(Auth).csrfToken();
+  const isSafeMethod = ['GET', 'HEAD', 'OPTIONS'].includes(request.method);
   return next(request.clone({
-    setHeaders: { Authorization: `Bearer ${token}` }
+    withCredentials: true,
+    setHeaders: csrfToken && !isSafeMethod ? { 'X-CSRF-Token': csrfToken } : {}
   }));
 };

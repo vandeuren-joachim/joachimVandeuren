@@ -7,7 +7,7 @@ export interface User {
   companyId: string | null;
 }
 
-export interface LoginResponse {
-  token: string;
+export interface AuthResponse {
   user: User;
+  csrfToken: string;
 }
