@@ -25,6 +25,7 @@ textarea {
 button:focus-visible,
 input:focus-visible,
 select:focus-visible,
+a:focus-visible,
 summary:focus-visible {
   outline: 3px solid #247a6d;
   outline-offset: 2px;
@@ -53,6 +54,7 @@ summary:focus-visible {
   min-height: 3rem;
   padding: 0 .5rem;
   text-align: left;
+  text-decoration: none;
 }
 
 .brand-icon {
@@ -80,7 +82,7 @@ summary:focus-visible {
 .brand small { color: #a9bac2; font-size: .75rem; margin-top: .15rem; }
 .nav-caption { color: #9cabb2; font-size: .69rem; font-weight: 750; letter-spacing: .12em; margin: 2.5rem 0 .75rem; padding: 0 .7rem; }
 .nav-list { display: grid; gap: .3rem; list-style: none; margin: 0; padding: 0; }
-.nav-button { background: transparent; border: 0; border-radius: .5rem; color: #c4d0d5; cursor: pointer; font: inherit; font-size: .9rem; min-height: 2.75rem; padding: .65rem .75rem; text-align: left; width: 100%; }
+.nav-button { align-items: center; background: transparent; border: 0; border-radius: .5rem; color: #c4d0d5; cursor: pointer; display: flex; font: inherit; font-size: .9rem; min-height: 2.75rem; padding: .65rem .75rem; text-align: left; text-decoration: none; width: 100%; }
 .nav-button:hover, .nav-button-active { background: #213945; color: #fff; }
 .nav-button-active { box-shadow: inset 3px 0 #69c0a8; }
 .sidebar-account { align-items: center; border-top: 1px solid #334852; display: flex; gap: .65rem; margin-top: auto; padding: 1rem .25rem 0; }
@@ -91,7 +93,10 @@ summary:focus-visible {
 .logout-button { background: transparent; border: 0; border-radius: .4rem; color: #dce5e8; cursor: pointer; font-size: 1.2rem; height: 2.2rem; margin-left: auto; width: 2.2rem; }
 .logout-button:hover { background: #2b424d; }
 .main-content { min-width: 0; }
+.content-inner { margin: 0 auto; max-width: 90rem; padding: 2rem clamp(1rem, 4vw, 3.5rem) 3rem; }
 .page-header { align-items: center; background: #fff; border-bottom: 1px solid #dfe7ea; display: flex; justify-content: space-between; min-height: 6.25rem; padding: 1.25rem clamp(1.25rem, 4vw, 3.5rem); }
+.eyebrow { font-size: .69rem; font-weight: 750; letter-spacing: .12em; }
+.page-header .eyebrow, .panel .eyebrow { color: #55707b; margin: 0 0 .45rem; }
 .page-header h1 { color: #182b36; font-size: 1.55rem; margin: 0; }
 .header-user { align-items: flex-end; color: #394f59; display: flex; flex-direction: column; font-size: .8rem; gap: .4rem; }
 .role-pill { background: #e7f2ef; border-radius: 999px; color: #205e52; display: inline-flex; font-size: .73rem; font-weight: 700; line-height: 1.25; padding: .28rem .65rem; text-transform: capitalize; }
@@ -109,6 +114,7 @@ summary:focus-visible {
   .nav-button { min-height: 2.4rem; padding: .5rem .7rem; width: auto; }
   .page-header { align-items: flex-start; gap: 1rem; padding: 1rem; }
   .header-user > span:first-child { display: none; }
+  .content-inner { padding: 1rem .75rem 2rem; }
 }
 
 .panel {
@@ -428,6 +434,8 @@ td {
   text-align: right;
 }
 
+.primary-cell { color: #1d343e; font-weight: 650; }
+.cell-subtitle { color: #667b83; display: block; font-size: .75rem; margin-top: .25rem; }
 .validation-message { color: #a32727; font-size: .8rem; }
 
 @media (max-width: 680px) {
