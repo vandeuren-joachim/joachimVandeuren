@@ -1,9 +1,148 @@
 # Datacenter Badge Management
 
-Full-stack badge management application for a datacenter.
+Fullstackapplicatie voor het beheer van toegangsbadges in een datacenter.
 
-- REST API: `/api` (Express, Node.js)
-- Management frontend: `/app` (Angular 22)
-- Database: MySQL
+- **API:** Express 5 / Node.js, in `api/`
+- **Frontend:** Angular 22, in `app/`
+- **Database:** MySQL
 
-Development and API documentation will be added as the features are implemented.
+De API is de enige autoriteit voor login, rollen, company-scoping en toegangsrechten. De frontend gebruikt de API via `/api`; Angular's development proxy stuurt die aanvragen door naar poort 3000.
+
+## Benodigdheden
+
+- Node.js 22 of hoger en npm
+- MySQL 8 of hoger, gestart en bereikbaar met een account dat de applicatiedatabase mag gebruiken
+
+## Installeren en starten
+
+### 1. MySQL en API
+
+Maak een database aan als die nog niet bestaat. Pas de MySQL-gebruiker aan je lokale installatie aan:
+
+```sh
+mysql -u root -p -e "CREATE DATABASE badge_management CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci"
+```
+
+Configureer de API zonder secrets in de repository te zetten:
+
+```sh
+cd api
+cp .env.example .env
+```
+
+Pas `api/.env` aan met je MySQL-host, gebruiker en wachtwoord. Vervang ook `JWT_SECRET` door een willekeurige waarde van minstens 32 tekens en stel een aparte `SCANNER_API_KEY` in. `api/.env` wordt door Git genegeerd.
+
+Installeer dependencies, maak het schema en de demoaccounts aan en start de API:
+
+```sh
+npm install
+npm run db:setup
+npm run db:seed
+npm start
+```
+
+De API luistert op <http://localhost:3000>. De schema- en seedcommando's zijn veilig opnieuw uit te voeren. De seed bevat Acme Data Services, twee datacenters, drie zalen en drie serverruimtes.
+
+### 2. Angular-app
+
+Open een tweede terminal vanuit de repository-root:
+
+```sh
+cd app
+npm install
+npm start
+```
+
+Open <http://localhost:4200>. De development proxy in `app/proxy.conf.json` stuurt `/api` door naar de Express API op poort 3000. Start de API dus eerst.
+
+### 3. Demoaccounts
+
+| Rol | E-mailadres | Wachtwoord |
+|---|---|---|
+| Superadmin | `admin@example.com` | `Superadmin123!` |
+| Client | `client@example.com` | `Client123!` |
+
+Dit zijn uitsluitend ontwikkelaccounts. De seed slaat wachtwoorden als bcrypt-hashes op. Wijzig/verwijder de demoaccounts en gebruik eigen secrets voordat je de applicatie buiten een lokale oefenomgeving gebruikt.
+
+### 4. Tests en productiebuild
+
+API-tests gebruiken de geconfigureerde MySQL-database en de demoaccounts. Voer eerst `npm run db:setup` en `npm run db:seed` uit:
+
+```sh
+cd api
+npm test
+```
+
+Angular-tests en productiebuild:
+
+```sh
+cd app
+npm test
+npm run build
+```
+
+## Rollen en bedrijfsregels
+
+| Rol | Mogelijkheden |
+|---|---|
+| Superadmin | Volledige toegang; beheert companies, accounts, locaties, badgeowners en ruimte-toegang |
+| NOC admin | Beheert clients, badgeowners, badge-status en ruimte-toegang |
+| Security | Raadpleegt clients, badgeowners, badge-status en locaties |
+| Client | Raadpleegt eigen badgeowners/ruimtes en maakt badgeowners van de eigen company aan |
+| Badgeowner | Raadpleegt en wijzigt alleen de eigen persoonlijke gegevens |
+
+Rollen worden server-side aan permissions gekoppeld. De API controleert ook dat clients geen gegevens van een andere company kunnen lezen of wijzigen. Een company kan meerdere clientaccounts hebben. Ruimtes zijn gekoppeld aan een company en volgen de structuur `datacenter → zaal → serverruimte`. Per badgeowner worden de toegestane ruimtes afzonderlijk bijgehouden. Tijdelijke badges vereisen een vervaldatum; geschorste, ingetrokken of verlopen badges worden geweigerd.
+
+## REST-endpoints
+
+Alle endpoints gebruiken de prefix `/api`. Behalve `GET /health`, `POST /auth/login` en de scannerlookup vereisen endpoints een `Authorization: Bearer <JWT>`-header. De scannerlookup gebruikt `X-Scanner-Key`. Fouten hebben de vorm `{"error":{"code":"...","message":"..."}}`; validatiefouten kunnen ook veilige `details` bevatten.
+
+| Methode | URL | Body / parameters | Succes | Mogelijke foutstatussen |
+|---|---|---|---:|---|
+| GET | `/health` | Geen | 200 | — |
+| POST | `/auth/login` | `{"email":"...","password":"..."}` | 200 | 400, 401 |
+| GET | `/auth/me` | Geen | 200 | 401 |
+| GET | `/companies` | Geen | 200 | 401, 403 |
+| POST | `/companies` | `{"name":"..."}` | 201 | 400, 401, 403, 409 |
+| GET | `/clients` | Geen | 200 | 401, 403 |
+| POST | `/clients` | `{"companyId":1,"email":"...","password":"..."}` | 201 | 400, 401, 403, 404, 409 |
+| PATCH | `/clients/:id/status` | `{"status":"active"}` of `{"status":"disabled"}` | 200 | 400, 401, 403, 404 |
+| GET | `/users` | Geen | 200 | 401, 403 |
+| POST | `/users` | `{"email":"...","password":"...","role":"noc_admin"}` (of `security`) | 201 | 400, 401, 403, 409 |
+| PATCH | `/users/:id/status` | `{"status":"active"}` of `{"status":"disabled"}` | 200 | 400, 401, 403, 404 |
+| GET | `/locations/data-centers` | Geen | 200 | 401, 403 |
+| POST | `/locations/data-centers` | `{"name":"...","address":"..."}` | 201 | 400, 401, 403, 409 |
+| GET | `/locations/halls` | Optioneel: `?dataCenterId=1` | 200 | 400, 401, 403 |
+| POST | `/locations/halls` | `{"dataCenterId":1,"name":"..."}` | 201 | 400, 401, 403, 404, 409 |
+| GET | `/locations/rooms` | Optioneel: `?companyId=1` (client blijft company-scoped) | 200 | 401, 403 |
+| POST | `/locations/rooms` | `{"hallId":1,"companyId":1,"name":"..."}` | 201 | 400, 401, 403, 404, 409 |
+| GET | `/badgeowners` | Optioneel: `?companyId=1` (client blijft company-scoped) | 200 | 401, 403 |
+| POST | `/badgeowners` | E-mail, wachtwoord, `firstName`, `lastName`, `badgeNumber`, `serialNumber`, `ownerType`; optioneel `phone`, `companyId`, `roomIds`; tijdelijke badge: `expiresAt` als ISO-datetime | 201 | 400, 401, 403, 404, 409 |
+| GET | `/badgeowners/:id` | Geen | 200 | 401, 403, 404 |
+| PATCH | `/badgeowners/:id/status` | `{"status":"active"}`, `suspended` of `revoked` | 200 | 400, 401, 403, 404 |
+| PUT | `/badgeowners/:id/room-access` | `{"roomIds":[1,2]}` (lege lijst trekt alle toegang in) | 200 | 400, 401, 403, 404 |
+| GET | `/profile` | Geen | 200 | 401, 403, 404 |
+| PATCH | `/profile` | `{"firstName":"...","lastName":"...","phone":"..."}` | 200 | 400, 401, 403, 404 |
+| GET | `/scanner/access/:serialNumber` | Query `?roomId=1`; header `X-Scanner-Key`; geen body | 200 (toestaan of weigeren) | 400, 401, 503 |
+
+`GET /scanner/access/:serialNumber` is een beperkte read-only lookup in deze applicatie, geen koppeling met externe scannersystemen. Een geldig antwoord bevat alleen `allowed` en een reden, zonder persoonsgegevens.
+
+## AI-logboek
+
+### Gebruikte AI-tools
+
+- GitHub Copilot SDK in VS Code
+- Angular CLI MCP voor workspace-detectie, Angular-richtlijnen en build-/testtargets
+- Geïntegreerde browsercontrole voor login, rolafhankelijke navigatie, badgeownerbeheer en locatiebeheer
+
+### Drie belangrijkste prompts
+
+1. De opdracht om de Express REST API en Angular 22-app te bouwen, met de opgegeven rollen, bedrijfsregels en plaatsing in `/api` en `/app`.
+2. De vraag om eventueel een Create/Manage/View-permissionmodel voor rollen te gebruiken.
+3. De instructie om werk in featurebranches met kleine commits uit te voeren, naar `main` te mergen en extra nadruk te leggen op debuggen en testen.
+
+### Aanpassingen en verbeteringen aan gegenereerde code
+
+- Een falende API-test toonde aan dat een MySQL `TIMESTAMP` in de server-local timezone werd teruggegeven maar door JavaScript als UTC werd geïnterpreteerd. De scannerlookup controleert geldigheid nu met MySQL `CURRENT_TIMESTAMP()`/`UTC_TIMESTAMP()`, waarna de integratietests slagen.
+- De requestvalidatie is aangepast zodat Zod-foutdetails alleen code, veldpad en melding teruggeven; ruwe invoer (zoals wachtwoorden) wordt niet in de foutrespons opgenomen.
+- De Angular-sessie herstelt alleen een opgeslagen gebruiker als de rol- en veldstructuur klopt. Ook is gedeelde styling verplaatst zodat de productiebuild binnen Angular's component-style budget blijft.
