@@ -10,7 +10,7 @@ import { validateBody } from '../middleware/validate.js';
 const router = Router();
 const createOwnerSchema = z.object({
   companyId: z.coerce.number().int().positive().optional(),
-  email: z.string().email().max(254).transform((email) => email.trim().toLowerCase()),
+  email: z.email().max(254).transform((email) => email.trim().toLowerCase()),
   password: z.string().min(12).max(128),
   firstName: z.string().trim().min(1).max(120),
   lastName: z.string().trim().min(1).max(120),

@@ -204,8 +204,7 @@ Alle endpoints gebruiken de prefix `/api`. Behalve `GET /health`, `POST /auth/lo
 
 ### Aanpassingen en verbeteringen aan gegenereerde code
 
-
-
+1. In badgeowners.js, z.string().email() is deprecated, ik heb het verandert naar z.email().
 
 ## Extra
 
