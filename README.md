@@ -45,6 +45,24 @@ npm start
 
 De API luistert op <http://localhost:3000>. De schema- en seedcommando's zijn veilig opnieuw uit te voeren. `db:setup` controleert ook dat elk clientaccount een company heeft; als oudere data dat schendt, stopt de migratie met een melding zodat je de accounts eerst kunt koppelen. De seed bevat Acme Data Services, twee datacenters, drie zalen en drie serverruimtes.
 
+Voor uitgebreider handmatig testen kun je optioneel de volledige testdataset toevoegen. Voer dit vanuit de repository-root in een tweede terminal uit, of vóór `npm start`:
+
+```sh
+cd api
+npm run db:seed:full
+```
+
+Dit commando is herhaalbaar en verwijdert geen bestaande gegevens. Het voegt onder andere een tweede company, extra client- en beheerdersaccounts, ruimtes, badgeowners met verschillende statussen en badges met geldige, verlopen en toekomstige toegang toe. Een fixture laat ook een actieve badgeowner met een verlopen badge zien, los van een verlopen tijdelijke badgeowner. De accounts zijn uitsluitend voor lokale ontwikkeling:
+
+| Rol/scenario | E-mailadres | Wachtwoord |
+|---|---|---|
+| NOC admin | `noc@example.com` | `NocAdmin123!` |
+| Security | `security@example.com` | `Security123!` |
+| Client van Globex Networks | `client.globex@example.com` | `GlobexClient123!` |
+| Actieve badgeowner (ook voor andere badgeowneraccounts) | `owner.alex@example.com` | `BadgeOwner123!` |
+
+De overige badgeowneraccounts gebruiken hetzelfde wachtwoord: `owner.temporary@example.com`, `owner.expired@example.com`, `owner.badgeexpired@example.com`, `owner.suspended@example.com`, `owner.noaccess@example.com`, `owner.future@example.com`, `owner.revoked@example.com`, `owner.disabled@example.com` en `owner.globex@example.com`. Ze bevatten onder meer tijdelijke, verlopen, geschorste, ingetrokken, nog niet geldige, niet-toegewezen en uitgeschakelde varianten. `client.disabled@example.com` is opzettelijk uitgeschakeld en kan niet inloggen. De minimale seed blijft de standaard; `db:seed:full` voegt alleen de uitgebreide fixtures toe en herstelt die fixtures bij opnieuw uitvoeren naar hun teststatus.
+
 ### 2. Angular-app
 
 Open een tweede terminal vanuit de repository-root:
@@ -68,7 +86,7 @@ Dit zijn uitsluitend ontwikkelaccounts. De seed slaat wachtwoorden als bcrypt-ha
 
 ### 4. Tests en productiebuild
 
-API-tests gebruiken de geconfigureerde MySQL-database en de demoaccounts. Voer eerst `npm run db:setup` en `npm run db:seed` uit:
+API-tests gebruiken de geconfigureerde MySQL-database en de demoaccounts. Voer eerst `npm run db:setup` en `npm run db:seed` uit; gebruik `npm run db:seed:full` voor de uitgebreide fixtures:
 
 ```sh
 cd api
