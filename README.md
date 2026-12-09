@@ -30,7 +30,9 @@ cd api
 cp .env.example .env
 ```
 
-Pas `api/.env` aan met je MySQL-host, gebruiker en wachtwoord. Vervang ook `JWT_SECRET` door een willekeurige waarde van minstens 32 tekens en stel een aparte `SCANNER_API_KEY` in. `api/.env` wordt door Git genegeerd.
+Pas `api/.env` aan met je MySQL-host, gebruiker en wachtwoord. Stel ook een aparte `SCANNER_API_KEY` in. De sessieduur is standaard acht uur (`SESSION_TTL_SECONDS=28800`). `api/.env` wordt door Git genegeerd.
+
+Zet `NODE_ENV=production` achter HTTPS voor productie. Dan gebruikt de API een `Secure` cookie met de `__Host-`-prefix. Laat de frontend en API in productie onder dezelfde site en via HTTPS draaien; configureer `APP_ORIGIN` met de exacte frontend-origin.
 
 Installeer dependencies, maak het schema en de demoaccounts aan en start de API:
 
@@ -93,15 +95,22 @@ npm run build
 
 Rollen worden server-side aan permissions gekoppeld. De API controleert ook dat clients geen gegevens van een andere company kunnen lezen of wijzigen. Een company kan meerdere clientaccounts hebben. Ruimtes zijn gekoppeld aan een company en volgen de structuur `datacenter → zaal → serverruimte`. Per badgeowner worden de toegestane ruimtes afzonderlijk bijgehouden. Tijdelijke badges vereisen een vervaldatum; geschorste, ingetrokken of verlopen badges worden geweigerd.
 
+### Browser-authenticatie
+
+De eerdere MVP gebruikte een JWT in `sessionStorage` omdat dit de eenvoudigste implementatie was; dat was niet de veiligste browserkeuze. JavaScript op dezelfde pagina kan een daar opgeslagen token lezen. De browser gebruikt nu een willekeurige, opaque sessiecookie met `HttpOnly`, `SameSite=Strict` en `Path=/`. In productie zijn cookie en naam `__Host-badge_session` ook `Secure`; alleen de hash van het sessietoken wordt in MySQL bewaard. De API controleert accountstatus en rol bij elke aanvraag en kan de sessie bij logout direct intrekken. Er is geen aparte BFF-proxylaag nodig: de Express API zelf beheert de sessie en de applicatiedata.
+
+Omdat browsers cookies automatisch meesturen, vereisen schrijfacties ook een CSRF-token in `X-CSRF-Token`; de API verwerpt bovendien onbetrouwbare `Origin`- en cross-site Fetch Metadata-aanvragen. De Angular-app bewaart het CSRF-token alleen in geheugen. Dit beperkt CSRF en het uitlekken van een herbruikbare sessiecookie, maar vervangt geen XSS-preventie: kwaadaardige JavaScript in de vertrouwde applicatie-origin kan nog steeds acties uitvoeren.
+
 ## REST-endpoints
 
-Alle endpoints gebruiken de prefix `/api`. Behalve `GET /health`, `POST /auth/login` en de scannerlookup vereisen endpoints een `Authorization: Bearer <JWT>`-header. De scannerlookup gebruikt `X-Scanner-Key`. Fouten hebben de vorm `{"error":{"code":"...","message":"..."}}`; validatiefouten kunnen ook veilige `details` bevatten.
+Alle endpoints gebruiken de prefix `/api`. Behalve `GET /health`, `POST /auth/login` en de scannerlookup vereisen endpoints een geldige sessiecookie. De login stelt de `HttpOnly` cookie in en retourneert de gebruiker en een CSRF-token; `GET /auth/me` retourneert die gegevens opnieuw voor sessieherstel. Elke schrijfactie met een sessie vereist de header `X-CSRF-Token`. De scannerlookup gebruikt uitsluitend `X-Scanner-Key`. Fouten hebben de vorm `{"error":{"code":"...","message":"..."}}`; validatiefouten kunnen ook veilige `details` bevatten.
 
 | Methode | URL | Body / parameters | Succes | Mogelijke foutstatussen |
 |---|---|---|---:|---|
 | GET | `/health` | Geen | 200 | — |
-| POST | `/auth/login` | `{"email":"...","password":"..."}` | 200 | 400, 401 |
-| GET | `/auth/me` | Geen | 200 | 401 |
+| POST | `/auth/login` | `{"email":"...","password":"..."}`; stelt sessiecookie in en retourneert gebruiker plus CSRF-token | 200 | 400, 401, 403 |
+| GET | `/auth/me` | Geen; sessieherstel, retourneert gebruiker plus CSRF-token | 200 | 401 |
+| POST | `/auth/logout` | Geen; vereist sessiecookie en `X-CSRF-Token`, wist cookie en trekt sessie in | 204 | 401, 403 |
 | GET | `/companies` | Geen | 200 | 401, 403 |
 | POST | `/companies` | `{"name":"..."}` | 201 | 400, 401, 403, 409 |
 | GET | `/clients` | Geen | 200 | 401, 403 |
@@ -143,6 +152,5 @@ Alle endpoints gebruiken de prefix `/api`. Behalve `GET /health`, `POST /auth/lo
 
 ### Aanpassingen en verbeteringen aan gegenereerde code
 
-- Een falende API-test toonde aan dat een MySQL `TIMESTAMP` in de server-local timezone werd teruggegeven maar door JavaScript als UTC werd geïnterpreteerd. De scannerlookup controleert geldigheid nu met MySQL `CURRENT_TIMESTAMP()`/`UTC_TIMESTAMP()`, waarna de integratietests slagen.
-- De requestvalidatie is aangepast zodat Zod-foutdetails alleen code, veldpad en melding teruggeven; ruwe invoer (zoals wachtwoorden) wordt niet in de foutrespons opgenomen.
-- De Angular-sessie herstelt alleen een opgeslagen gebruiker als de rol- en veldstructuur klopt. Ook is gedeelde styling verplaatst zodat de productiebuild binnen Angular's component-style budget blijft.
+- De browserauthenticatie is gewijzigd van een uitleesbare JWT in `sessionStorage` naar een opaque server-side sessie achter een `HttpOnly` cookie. Sessietokens worden alleen gehasht opgeslagen, sessies kunnen direct worden ingetrokken en autorisatie controleert steeds de actuele accountstatus.
+- Omdat cookies automatisch meegaan met browseraanvragen, zijn CSRF-tokencontrole, exacte origin-controle en cross-site Fetch Metadata-controle toegevoegd voor schrijfacties.
