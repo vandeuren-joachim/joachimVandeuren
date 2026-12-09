@@ -10,7 +10,8 @@ const configSchema = z.object({
   DB_PASSWORD: z.string().default(''),
   DB_NAME: z.string().min(1).default('badge_management'),
   JWT_SECRET: z.string().min(32, 'JWT_SECRET must be at least 32 characters'),
-  JWT_EXPIRES_IN: z.string().min(1).default('8h')
+  JWT_EXPIRES_IN: z.string().min(1).default('8h'),
+  SCANNER_API_KEY: z.string().default('')
 });
 
 export const config = configSchema.parse(process.env);
