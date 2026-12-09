@@ -4,7 +4,12 @@ export function validateBody(schema) {
   return (request, _response, next) => {
     const result = schema.safeParse(request.body);
     if (!result.success) {
-      next(new ApiError(400, 'VALIDATION_ERROR', 'Request body is invalid.', result.error.issues));
+      const details = result.error.issues.map(({ code, path, message }) => ({
+        code,
+        path,
+        message
+      }));
+      next(new ApiError(400, 'VALIDATION_ERROR', 'Request body is invalid.', details));
       return;
     }
     request.body = result.data;

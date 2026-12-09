@@ -13,7 +13,12 @@ const [{ app }, { pool }] = await Promise.all([
   import('../src/db.js')
 ]);
 
+const generatedEmails = [];
+
 after(async () => {
+  if (generatedEmails.length) {
+    await pool.query('DELETE FROM users WHERE email IN (?)', [generatedEmails]);
+  }
   await pool.end();
 });
 
@@ -69,12 +74,14 @@ test('client can create a company-scoped badgeowner but cannot manage clients', 
   assert.equal(denied.status, 403);
 
   const unique = Date.now();
+  const ownerEmail = `test-${unique}@example.com`;
+  generatedEmails.push(ownerEmail);
   const created = await request(app)
     .post('/api/badgeowners')
     .set('Authorization', `Bearer ${client.token}`)
     .send({
       companyId: '999999',
-      email: `test-${unique}@example.com`,
+      email: ownerEmail,
       password: 'BadgeOwnerTest123!',
       firstName: 'Test',
       lastName: 'Owner',
@@ -133,11 +140,13 @@ test('superadmin can provision NOC and security accounts', async () => {
     .set('Authorization', `Bearer ${(await login('client@example.com', 'Client123!')).token}`);
   assert.equal(forbidden.status, 403);
 
+  const email = `security-${Date.now()}@example.com`;
+  generatedEmails.push(email);
   const created = await request(app)
     .post('/api/users')
     .set('Authorization', `Bearer ${admin.token}`)
     .send({
-      email: `security-${Date.now()}@example.com`,
+      email,
       password: 'SecurityTest123!',
       role: 'security'
     });
@@ -160,6 +169,7 @@ test('temporary badgeowners require expiry and scanner credentials are enforced'
       ownerType: 'temporary'
     });
   assert.equal(invalidOwner.status, 400);
+  assert.equal(JSON.stringify(invalidOwner.body).includes('TemporaryPass123!'), false);
 
   const unauthorized = await request(app)
     .get('/api/scanner/access/missing')
