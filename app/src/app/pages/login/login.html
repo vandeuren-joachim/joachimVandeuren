@@ -1,1 +1,31 @@
 <p>login works!</p>
+<main class="login-page">
+  <section class="login-card" aria-labelledby="login-title">
+    <div class="brand-mark" aria-hidden="true">DC</div>
+    <p class="eyebrow">DATACENTER OPERATIONS</p>
+    <h1 id="login-title">Badge management</h1>
+    <p class="intro">Sign in to manage access, badgeowners and server rooms.</p>
+
+    <app-alert-banner [message]="error()" kind="error" />
+
+    <form (submit)="onSubmit($event)" novalidate>
+      <label for="email">Email address</label>
+      <input id="email" type="email" autocomplete="username" [formField]="loginForm.email" />
+      @if (loginForm.email().touched() && loginForm.email().invalid()) {
+        <p class="field-error" id="email-error">{{ loginForm.email().errors()[0]?.message }}</p>
+      }
+
+      <label for="password">Password</label>
+      <input id="password" type="password" autocomplete="current-password" [formField]="loginForm.password" />
+      @if (loginForm.password().touched() && loginForm.password().invalid()) {
+        <p class="field-error" id="password-error">{{ loginForm.password().errors()[0]?.message }}</p>
+      }
+
+      <button type="submit" [disabled]="isLoading()">
+        {{ isLoading() ? 'Signing in...' : 'Sign in' }}
+      </button>
+    </form>
+
+    <p class="security-note">Your account permissions are verified securely by the API.</p>
+  </section>
+</main>
