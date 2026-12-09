@@ -141,6 +141,7 @@ test('client can create a company-scoped badgeowner but cannot manage clients', 
   const listedOwner = directory.body.badgeowners.find((owner) => owner.email === ownerEmail);
   assert.ok(listedOwner);
   assert.equal(listedOwner.badgeStatus, 'suspended');
+  assert.match(listedOwner.badgeValidUntil, /Z$/);
   assert.ok(Date.parse(listedOwner.badgeValidUntil) < Date.now());
 
   const self = await login(`test-${unique}@example.com`, 'BadgeOwnerTest123!');
@@ -200,6 +201,34 @@ test('temporary badgeowners require expiry and scanner credentials are enforced'
     });
   assert.equal(invalidOwner.status, 400);
   assert.equal(JSON.stringify(invalidOwner.body).includes('TemporaryPass123!'), false);
+
+  const expiry = new Date(Math.ceil(Date.now() / 1000) * 1000 + 86400000).toISOString();
+  const email = `valid-temp-${Date.now()}@example.com`;
+  generatedEmails.push(email);
+  const created = await withSession(request(app)
+    .post('/api/badgeowners'), client, true)
+    .send({
+      email,
+      password: 'TemporaryPass123!',
+      firstName: 'Temp',
+      lastName: 'Owner',
+      badgeNumber: `valid-temp-badge-${Date.now()}`,
+      serialNumber: `valid-temp-serial-${Date.now()}`,
+      ownerType: 'temporary',
+      expiresAt: expiry
+    });
+  assert.equal(created.status, 201);
+
+  const directory = await withSession(request(app).get('/api/badgeowners'), client);
+  assert.equal(directory.status, 200);
+  const listedOwner = directory.body.badgeowners.find((owner) => owner.email === email);
+  assert.ok(listedOwner);
+  assert.equal(listedOwner.expiresAt, expiry);
+  assert.equal(listedOwner.badgeValidUntil, expiry);
+
+  const owner = await login(email, 'TemporaryPass123!');
+  const profile = await withSession(request(app).get('/api/profile'), owner);
+  assert.equal(profile.body.profile.expiresAt, expiry);
 
   const unauthorized = await request(app)
     .get('/api/scanner/access/missing')

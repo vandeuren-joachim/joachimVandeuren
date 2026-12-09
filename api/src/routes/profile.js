@@ -20,7 +20,9 @@ router.get('/', async (request, response) => {
   const [owners] = await pool.execute(
     `SELECT bo.id, bo.badge_number AS badgeNumber, bo.first_name AS firstName,
             bo.last_name AS lastName, bo.phone, bo.owner_type AS ownerType,
-            bo.status, bo.expires_at AS expiresAt, u.email
+    bo.status,
+    DATE_FORMAT(bo.expires_at, '%Y-%m-%dT%H:%i:%s.000Z') AS expiresAt,
+    u.email
      FROM badge_owners bo
      JOIN users u ON u.id = bo.user_id
      WHERE bo.user_id = ?`,
