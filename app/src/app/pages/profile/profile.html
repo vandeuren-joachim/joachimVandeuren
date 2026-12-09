@@ -1,0 +1,44 @@
+<p>profile works!</p>
+<app-page-header title="My profile" />
+<div class="content-inner">
+  <app-alert-banner [message]="error()" kind="error" />
+  <app-alert-banner [message]="notice()" kind="success" />
+  @if (isLoading()) {
+    <p class="loading-state" role="status">Loading workspace data...</p>
+  }
+
+  @if (profile(); as badgeowner) {
+    <section class="profile-layout" aria-labelledby="profile-title">
+      <article class="panel profile-summary">
+        <p class="eyebrow">PERSONAL BADGE</p>
+        <h2 id="profile-title">{{ badgeowner.firstName }} {{ badgeowner.lastName }}</h2>
+        <p>{{ badgeowner.email }}</p>
+        <dl>
+          <div><dt>Badge number</dt><dd>{{ badgeowner.badgeNumber }}</dd></div>
+          <div><dt>Badge type</dt><dd>{{ badgeowner.ownerType === 'temporary' ? 'Temporary' : 'Long term' }}</dd></div>
+          <div><dt>Status</dt><dd><span class="status-pill" [class.status-inactive]="badgeowner.status !== 'active'">{{ badgeowner.status }}</span></dd></div>
+          <div><dt>Valid until</dt><dd>{{ badgeowner.expiresAt ? (badgeowner.expiresAt | date: 'medium') : 'No expiry' }}</dd></div>
+        </dl>
+      </article>
+      <section class="panel" aria-labelledby="profile-edit-title">
+        <p class="eyebrow">PERSONAL DETAILS</p>
+        <h2 id="profile-edit-title">Update your details</h2>
+        <form class="form-grid" (submit)="submitProfile($event)" novalidate>
+          <div class="field">
+            <label for="profile-first-name">First name</label>
+            <input id="profile-first-name" autocomplete="given-name" [formField]="profileForm.firstName" />
+          </div>
+          <div class="field">
+            <label for="profile-last-name">Last name</label>
+            <input id="profile-last-name" autocomplete="family-name" [formField]="profileForm.lastName" />
+          </div>
+          <div class="field">
+            <label for="profile-phone">Phone</label>
+            <input id="profile-phone" type="tel" autocomplete="tel" [formField]="profileForm.phone" />
+          </div>
+          <div class="form-actions"><button type="submit" [disabled]="isLoading()">Save details</button></div>
+        </form>
+      </section>
+    </section>
+  }
+</div>

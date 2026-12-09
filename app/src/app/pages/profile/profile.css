@@ -1,0 +1,2 @@
+.profile-layout { display: grid; gap: 1.25rem; grid-template-columns: minmax(16rem, .8fr) minmax(22rem, 1.2fr); }
+@media (max-width: 680px) { .profile-layout { grid-template-columns: 1fr; } }

@@ -1,0 +1,146 @@
+<p>badgeowners works!</p>
+<app-page-header title="Badgeowners" />
+<div class="content-inner">
+  <app-alert-banner [message]="error()" kind="error" />
+  <app-alert-banner [message]="notice()" kind="success" />
+  @if (isLoading()) {
+    <p class="loading-state" role="status">Loading workspace data...</p>
+  }
+
+  <section class="panel" aria-labelledby="badgeowners-title">
+    <div class="panel-heading">
+      <div>
+        <p class="eyebrow">BADGE DIRECTORY</p>
+        <h2 id="badgeowners-title">Badgeowners</h2>
+      </div>
+      <span class="count-pill">{{ badgeowners().length }} records</span>
+    </div>
+
+    @if (canCreateBadgeowners()) {
+      <details class="form-disclosure">
+        <summary>Create badgeowner</summary>
+        <form class="form-grid" (submit)="submitBadgeowner($event)" novalidate>
+          @if (isCompanyAdmin()) {
+            <div class="field">
+              <label for="owner-company">Company</label>
+              <select id="owner-company" [formField]="ownerForm.companyId">
+                <option value="">Select a company</option>
+                @for (company of companies(); track company.id) {
+                  <option [value]="company.id">{{ company.name }}</option>
+                }
+              </select>
+            </div>
+          }
+          <div class="field">
+            <label for="owner-first-name">First name</label>
+            <input id="owner-first-name" autocomplete="given-name" [formField]="ownerForm.firstName" />
+          </div>
+          <div class="field">
+            <label for="owner-last-name">Last name</label>
+            <input id="owner-last-name" autocomplete="family-name" [formField]="ownerForm.lastName" />
+          </div>
+          <div class="field">
+            <label for="owner-email">Email address</label>
+            <input id="owner-email" type="email" autocomplete="email" [formField]="ownerForm.email" />
+          </div>
+          <div class="field">
+            <label for="owner-phone">Phone (optional)</label>
+            <input id="owner-phone" type="tel" autocomplete="tel" [formField]="ownerForm.phone" />
+          </div>
+          <div class="field">
+            <label for="owner-password">Initial password</label>
+            <input id="owner-password" type="password" autocomplete="new-password" [formField]="ownerForm.password" />
+            <small>Use at least 12 characters.</small>
+          </div>
+          <div class="field">
+            <label for="badge-number">Badge number</label>
+            <input id="badge-number" [formField]="ownerForm.badgeNumber" />
+          </div>
+          <div class="field">
+            <label for="badge-serial">Physical badge serial</label>
+            <input id="badge-serial" [formField]="ownerForm.serialNumber" />
+          </div>
+          <div class="field">
+            <label for="owner-type">Badge duration</label>
+            <select id="owner-type" [formField]="ownerForm.ownerType">
+              <option value="long_term">Long term</option>
+              <option value="temporary">Temporary</option>
+            </select>
+          </div>
+          @if (ownerModel().ownerType === 'temporary') {
+            <div class="field">
+              <label for="owner-expiry">Access expires at</label>
+              <input id="owner-expiry" type="datetime-local" [formField]="ownerForm.expiresAt" />
+            </div>
+          }
+          <div class="form-actions"><button type="submit" [disabled]="isLoading()">Create badgeowner</button></div>
+        </form>
+      </details>
+    }
+
+    <div class="table-wrap">
+      <table>
+        <caption>Badgeowner accounts, badge status and validity</caption>
+        <thead>
+          <tr>
+            <th scope="col">Badgeowner</th>
+            <th scope="col">Badge</th>
+            <th scope="col">Company</th>
+            <th scope="col">Type</th>
+            <th scope="col">Status</th>
+            <th scope="col">Expires</th>
+            @if (canManageAccess()) { <th scope="col">Actions</th> }
+          </tr>
+        </thead>
+        <tbody>
+          @for (owner of badgeowners(); track owner.id) {
+            <tr>
+              <td><strong>{{ owner.firstName }} {{ owner.lastName }}</strong><small class="cell-subtitle">{{ owner.email }}</small></td>
+              <td>{{ owner.badgeNumber }}<small class="cell-subtitle">{{ owner.serialNumber }}</small></td>
+              <td>{{ owner.companyName }}</td>
+              <td>{{ owner.ownerType === 'temporary' ? 'Temporary' : 'Long term' }}</td>
+              <td><span class="status-pill" [class.status-inactive]="owner.status !== 'active'">{{ owner.status }}</span></td>
+              <td>{{ owner.expiresAt ? (owner.expiresAt | date: 'medium') : 'No expiry' }}</td>
+              @if (canManageAccess()) {
+                <td class="action-cell">
+                  <button class="text-button" type="button" (click)="editRoomAccess(owner)">Room access</button>
+                  @if (owner.status !== 'revoked') {
+                    <button class="text-button" type="button" (click)="changeBadgeownerStatus(owner)">{{ owner.status === 'active' ? 'Suspend' : 'Activate' }}</button>
+                  }
+                </td>
+              }
+            </tr>
+          } @empty {
+            <tr><td [attr.colspan]="canManageAccess() ? 7 : 6" class="empty-cell">No badgeowners found.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (selectedOwner(); as selected) {
+      <section class="access-editor" aria-labelledby="access-title">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">ROOM PERMISSIONS</p>
+            <h3 id="access-title">{{ selected.firstName }} {{ selected.lastName }}</h3>
+          </div>
+          <button class="text-button" type="button" (click)="closeRoomAccess()">Close</button>
+        </div>
+        <p class="helper-text">Select only the rooms this badgeowner is allowed to enter.</p>
+        <div class="room-options">
+          @for (room of accessRooms(); track room.id) {
+            <label class="room-option" [for]="'room-access-' + room.id">
+              <input type="checkbox" [id]="'room-access-' + room.id"
+                     [checked]="isRoomSelected(room.id)"
+                     (change)="toggleRoomAccess(room.id, $event)" />
+              <span><strong>{{ room.name }}</strong><small>{{ room.dataCenterName }} · {{ room.hallName }}</small></span>
+            </label>
+          } @empty {
+            <p class="empty-cell">No rooms are available for this company.</p>
+          }
+        </div>
+        <button type="button" (click)="saveRoomAccess()" [disabled]="isLoading()">Save room access</button>
+      </section>
+    }
+  </section>
+</div>
