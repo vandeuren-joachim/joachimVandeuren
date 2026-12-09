@@ -4,13 +4,19 @@ import { authGuard } from './services/auth.guard';
 export const routes: Routes = [
   {
     path: 'login',
-    loadComponent: () => import('./pages/login/login').then((module) => module.Login),
+    loadComponent: async () => {
+      const module = await import('./pages/login/login');
+      return module.Login;
+    },
     title: 'Sign in'
   },
   {
     path: 'dashboard',
     canActivate: [authGuard],
-    loadComponent: () => import('./pages/dashboard/dashboard').then((module) => module.Dashboard),
+    loadComponent: async () => {
+      const module = await import('./pages/dashboard/dashboard');
+      return module.Dashboard;
+    },
     title: 'Badge management'
   },
   { path: '', pathMatch: 'full', redirectTo: 'dashboard' },

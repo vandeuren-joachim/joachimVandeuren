@@ -18,49 +18,49 @@ export class BadgeApi {
   private readonly api = inject(ApiClient);
   private readonly auth = inject(Auth);
 
-  companies(): Promise<Company[]> {
-    return this.api.get<{ companies: Company[] }>('/companies')
-      .then((response) => response.companies);
+  async companies(): Promise<Company[]> {
+    const response = await this.api.get<{ companies: Company[] }>('/companies');
+    return response.companies;
   }
 
-  clients(): Promise<ClientAccount[]> {
-    return this.api.get<{ clients: ClientAccount[] }>('/clients')
-      .then((response) => response.clients);
+  async clients(): Promise<ClientAccount[]> {
+    const response = await this.api.get<{ clients: ClientAccount[] }>('/clients');
+    return response.clients;
   }
 
-  users(): Promise<ManagedUser[]> {
-    return this.api.get<{ users: ManagedUser[] }>('/users')
-      .then((response) => response.users);
+  async users(): Promise<ManagedUser[]> {
+    const response = await this.api.get<{ users: ManagedUser[] }>('/users');
+    return response.users;
   }
 
-  dataCenters(): Promise<DataCenter[]> {
-    return this.api.get<{ dataCenters: DataCenter[] }>('/locations/data-centers')
-      .then((response) => response.dataCenters);
+  async dataCenters(): Promise<DataCenter[]> {
+    const response = await this.api.get<{ dataCenters: DataCenter[] }>('/locations/data-centers');
+    return response.dataCenters;
   }
 
-  halls(): Promise<Hall[]> {
-    return this.api.get<{ halls: Hall[] }>('/locations/halls')
-      .then((response) => response.halls);
+  async halls(): Promise<Hall[]> {
+    const response = await this.api.get<{ halls: Hall[] }>('/locations/halls');
+    return response.halls;
   }
 
-  rooms(): Promise<ServerRoom[]> {
-    return this.api.get<{ rooms: ServerRoom[] }>('/locations/rooms')
-      .then((response) => response.rooms);
+  async rooms(): Promise<ServerRoom[]> {
+    const response = await this.api.get<{ rooms: ServerRoom[] }>('/locations/rooms');
+    return response.rooms;
   }
 
-  badgeowners(): Promise<Badgeowner[]> {
-    return this.api.get<{ badgeowners: Badgeowner[] }>('/badgeowners')
-      .then((response) => response.badgeowners);
+  async badgeowners(): Promise<Badgeowner[]> {
+    const response = await this.api.get<{ badgeowners: Badgeowner[] }>('/badgeowners');
+    return response.badgeowners;
   }
 
-  badgeowner(id: string): Promise<BadgeownerDetails> {
-    return this.api.get<{ badgeowner: BadgeownerDetails }>(`/badgeowners/${id}`)
-      .then((response) => response.badgeowner);
+  async badgeowner(id: string): Promise<BadgeownerDetails> {
+    const response = await this.api.get<{ badgeowner: BadgeownerDetails }>(`/badgeowners/${id}`);
+    return response.badgeowner;
   }
 
-  profile(): Promise<BadgeownerProfile> {
-    return this.api.get<{ profile: BadgeownerProfile }>('/profile')
-      .then((response) => response.profile);
+  async profile(): Promise<BadgeownerProfile> {
+    const response = await this.api.get<{ profile: BadgeownerProfile }>('/profile');
+    return response.profile;
   }
 
   createCompany(name: string): Promise<{ company: Company }> {
