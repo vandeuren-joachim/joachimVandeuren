@@ -132,6 +132,17 @@ test('client can create a company-scoped badgeowner but cannot manage clients', 
     .set('X-Scanner-Key', 'test-scanner-key');
   assert.deepEqual(blockedBadge.body, { allowed: false, reason: 'badge_inactive' });
 
+  await pool.execute(
+    'UPDATE badges SET valid_until = DATE_SUB(UTC_TIMESTAMP(), INTERVAL 1 DAY) WHERE badge_owner_id = ?',
+    [created.body.badgeowner.id]
+  );
+  const directory = await withSession(request(app).get('/api/badgeowners'), client);
+  assert.equal(directory.status, 200);
+  const listedOwner = directory.body.badgeowners.find((owner) => owner.email === ownerEmail);
+  assert.ok(listedOwner);
+  assert.equal(listedOwner.badgeStatus, 'suspended');
+  assert.ok(Date.parse(listedOwner.badgeValidUntil) < Date.now());
+
   const self = await login(`test-${unique}@example.com`, 'BadgeOwnerTest123!');
   const profile = await withSession(request(app)
     .patch('/api/profile'), self, true)
