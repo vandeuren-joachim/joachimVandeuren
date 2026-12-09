@@ -27,6 +27,33 @@ try {
     }
   }
 
+  const [constraints] = await pool.execute(
+    `SELECT CONSTRAINT_NAME
+     FROM INFORMATION_SCHEMA.TABLE_CONSTRAINTS
+     WHERE TABLE_SCHEMA = DATABASE()
+       AND TABLE_NAME = 'users'
+       AND CONSTRAINT_NAME = 'ck_client_requires_company'
+       AND CONSTRAINT_TYPE = 'CHECK'`
+  );
+  if (!constraints.length) {
+    const [[invalidClients]] = await pool.execute(
+      `SELECT COUNT(*) AS count
+       FROM users
+       WHERE role = 'client' AND company_id IS NULL`
+    );
+    if (Number(invalidClients.count) > 0) {
+      throw new Error(
+        `Cannot add ck_client_requires_company: ${invalidClients.count} client account(s) have no company. Assign each client to a company and rerun db:setup.`
+      );
+    }
+
+    await pool.query(
+      `ALTER TABLE users
+       ADD CONSTRAINT ck_client_requires_company
+       CHECK (role <> 'client' OR company_id IS NOT NULL)`
+    );
+  }
+
   console.log('Database schema is ready.');
 } catch (error) {
   console.error('Unable to create the database schema.', error);

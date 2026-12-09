@@ -22,6 +22,24 @@ after(async () => {
   await pool.end();
 });
 
+test('database rejects client accounts without a company', async () => {
+  const connection = await pool.getConnection();
+  try {
+    await connection.beginTransaction();
+    await assert.rejects(
+      connection.execute(
+        `INSERT INTO users (company_id, email, password_hash, role)
+         VALUES (NULL, ?, 'unused', 'client')`,
+        [`unassigned-${Date.now()}@example.com`]
+      ),
+      (error) => error.errno === 3819
+    );
+  } finally {
+    await connection.rollback();
+    connection.release();
+  }
+});
+
 function cookieFrom(login) {
   const cookie = login.headers['set-cookie'][0].split(';')[0];
   const token = cookie.slice(cookie.indexOf('=') + 1);

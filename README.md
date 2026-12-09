@@ -43,7 +43,7 @@ npm run db:seed
 npm start
 ```
 
-De API luistert op <http://localhost:3000>. De schema- en seedcommando's zijn veilig opnieuw uit te voeren. De seed bevat Acme Data Services, twee datacenters, drie zalen en drie serverruimtes.
+De API luistert op <http://localhost:3000>. De schema- en seedcommando's zijn veilig opnieuw uit te voeren. `db:setup` controleert ook dat elk clientaccount een company heeft; als oudere data dat schendt, stopt de migratie met een melding zodat je de accounts eerst kunt koppelen. De seed bevat Acme Data Services, twee datacenters, drie zalen en drie serverruimtes.
 
 ### 2. Angular-app
 

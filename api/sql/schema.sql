@@ -18,7 +18,8 @@ CREATE TABLE IF NOT EXISTS users (
   PRIMARY KEY (id),
   UNIQUE KEY uq_users_email (email),
   KEY ix_users_company_role (company_id, role),
-  CONSTRAINT fk_users_company FOREIGN KEY (company_id) REFERENCES companies (id) ON DELETE RESTRICT
+  CONSTRAINT fk_users_company FOREIGN KEY (company_id) REFERENCES companies (id) ON DELETE RESTRICT,
+  CONSTRAINT ck_client_requires_company CHECK (role <> 'client' OR company_id IS NOT NULL)
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS user_sessions (
