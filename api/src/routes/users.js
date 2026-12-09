@@ -25,7 +25,7 @@ router.get('/', async (_request, response) => {
     `SELECT id, email, role, status, created_at AS createdAt
      FROM users
      WHERE role IN ('superadmin', 'noc_admin', 'security')
-     ORDER BY role, email`
+     ORDER BY email, role, id`
   );
   response.json({ users });
 });

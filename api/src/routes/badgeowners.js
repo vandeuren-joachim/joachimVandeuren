@@ -83,7 +83,7 @@ router.get('/', authorize('badgeowners:read'), async (request, response) => {
      JOIN users u ON u.id = bo.user_id
      LEFT JOIN badges b ON b.badge_owner_id = bo.id
      ${where}
-     ORDER BY bo.last_name, bo.first_name`,
+     ORDER BY bo.first_name, bo.last_name, u.email, bo.id`,
     parameters
   );
   response.json({ badgeowners });

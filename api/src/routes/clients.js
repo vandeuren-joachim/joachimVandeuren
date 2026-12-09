@@ -26,7 +26,7 @@ router.get('/', authorize('clients:read'), async (_request, response) => {
      FROM users u
      JOIN companies c ON c.id = u.company_id
      WHERE u.role = 'client'
-     ORDER BY c.name, u.email`
+     ORDER BY u.email, c.name, u.id`
   );
   response.json({ clients });
 });
