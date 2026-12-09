@@ -11,7 +11,8 @@
     "dev": "node --watch src/server.js",
     "test": "node --test",
     "db:setup": "node scripts/setup-database.js",
-    "db:seed": "node scripts/seed.js"
+    "db:seed": "node scripts/seed.js",
+    "db:seed:full": "node scripts/seed.js --full"
   },
   "dependencies": {
     "bcryptjs": "^3.0.2",

@@ -1,6 +1,8 @@
 import bcrypt from 'bcryptjs';
 import { pool } from '../src/db.js';
+import { seedFullDataset } from './seed-full.js';
 
+const fullSeed = process.argv.includes('--full');
 const demoAccounts = [
   {
     email: 'admin@example.com',
@@ -98,8 +100,12 @@ async function seed() {
       }
     }
 
+    if (fullSeed) {
+      await seedFullDataset(connection, company.id);
+    }
+
     await connection.commit();
-    console.log('Demo data is ready.');
+    console.log(fullSeed ? 'Full demo data is ready.' : 'Minimal demo data is ready.');
   } catch (error) {
     await connection.rollback();
     throw error;
