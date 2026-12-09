@@ -86,8 +86,10 @@
             <th scope="col">Badge</th>
             <th scope="col">Company</th>
             <th scope="col">Type</th>
-            <th scope="col">Status</th>
-            <th scope="col">Expires</th>
+            <th scope="col">Owner status</th>
+            <th scope="col">Badge status</th>
+            <th scope="col">Access expires</th>
+            <th scope="col">Badge valid until</th>
             @if (canManageAccess()) { <th scope="col">Actions</th> }
           </tr>
         </thead>
@@ -99,7 +101,9 @@
               <td>{{ owner.companyName }}</td>
               <td>{{ owner.ownerType === 'temporary' ? 'Temporary' : 'Long term' }}</td>
               <td><span class="status-pill" [class.status-inactive]="owner.status !== 'active'">{{ owner.status }}</span></td>
+              <td><span class="status-pill" [class.status-inactive]="owner.badgeStatus !== 'active'">{{ owner.badgeStatus ?? 'No badge' }}</span></td>
               <td>{{ owner.expiresAt ? (owner.expiresAt | date: 'medium') : 'No expiry' }}</td>
+              <td>{{ owner.badgeValidUntil ? (owner.badgeValidUntil | date: 'medium') : 'No expiry' }}</td>
               @if (canManageAccess()) {
                 <td class="action-cell">
                   <button class="text-button" type="button" (click)="editRoomAccess(owner)">Room access</button>
@@ -110,7 +114,7 @@
               }
             </tr>
           } @empty {
-            <tr><td [attr.colspan]="canManageAccess() ? 7 : 6" class="empty-cell">No badgeowners found.</td></tr>
+            <tr><td [attr.colspan]="canManageAccess() ? 9 : 8" class="empty-cell">No badgeowners found.</td></tr>
           }
         </tbody>
       </table>
