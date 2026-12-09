@@ -1,7 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { PageHeader } from '../../components/page-header/page-header';
-import { getDashboardNavigation } from '../../models/dashboard-navigation';
+import { getDashboardNavigation } from '../dashboard/dashboard-navigation';
 import { Auth } from '../../services/auth';
 
 @Component({

@@ -1,7 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AlertBanner } from '../../components/alert-banner/alert-banner';
-import { getDashboardNavigation } from '../../models/dashboard-navigation';
+import { getDashboardNavigation } from './dashboard-navigation';
 import { Auth } from '../../services/auth';
 import { getErrorMessage } from '../../services/api-error';
 

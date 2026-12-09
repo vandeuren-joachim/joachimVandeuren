@@ -1,6 +1,6 @@
 import { CanActivateFn, Router } from '@angular/router';
 import { inject } from '@angular/core';
-import { canAccessDashboardPage } from '../models/dashboard-navigation';
+import { canAccessDashboardPage } from '../pages/dashboard/dashboard-navigation';
 import { Auth } from './auth';
 
 export const authGuard: CanActivateFn = async (_route, state) => {
