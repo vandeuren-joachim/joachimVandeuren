@@ -71,12 +71,20 @@ export class BadgeApi {
     });
   }
 
+  setClientStatus(id: string, status: ClientAccount['status']) {
+    return this.http.patch(`${this.baseUrl}/clients/${id}/status`, { status });
+  }
+
   createAdmin(email: string, password: string, role: 'noc_admin' | 'security') {
     return this.http.post<{ user: ManagedUser }>(`${this.baseUrl}/users`, {
       email,
       password,
       role
     });
+  }
+
+  setUserStatus(id: string, status: ManagedUser['status']) {
+    return this.http.patch(`${this.baseUrl}/users/${id}/status`, { status });
   }
 
   createBadgeowner(owner: {
