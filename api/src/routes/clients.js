@@ -6,6 +6,7 @@ import { ApiError } from '../errors.js';
 import { authenticate } from '../middleware/authenticate.js';
 import { authorize } from '../middleware/authorize.js';
 import { validateBody } from '../middleware/validate.js';
+import { updateUserStatus } from '../session.js';
 
 const router = Router();
 const createClientSchema = z.object({
@@ -79,10 +80,7 @@ router.patch(
     if (!clients.length) {
       throw new ApiError(404, 'CLIENT_NOT_FOUND', 'Client account was not found.');
     }
-    await pool.execute(
-      'UPDATE users SET status = ? WHERE id = ?',
-      [request.body.status, request.params.id]
-    );
+    await updateUserStatus(request.params.id, request.body.status);
     response.json({ id: request.params.id, status: request.body.status });
   }
 );

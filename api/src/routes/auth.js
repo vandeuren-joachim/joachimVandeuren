@@ -1,12 +1,16 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
-import jwt from 'jsonwebtoken';
 import { z } from 'zod';
-import { config } from '../config.js';
 import { pool } from '../db.js';
 import { ApiError } from '../errors.js';
 import { authenticate } from '../middleware/authenticate.js';
 import { validateBody } from '../middleware/validate.js';
+import {
+  clearSessionCookie,
+  createSession,
+  deleteSession,
+  setSessionCookie
+} from '../session.js';
 
 const router = Router();
 const loginSchema = z.object({
@@ -26,12 +30,10 @@ router.post('/login', validateBody(loginSchema), async (request, response) => {
     throw new ApiError(401, 'INVALID_CREDENTIALS', 'Email or password is incorrect.');
   }
 
-  const token = jwt.sign({}, config.JWT_SECRET, {
-    subject: String(user.id),
-    expiresIn: config.JWT_EXPIRES_IN
-  });
+  const session = await createSession(user.id);
+  setSessionCookie(response, session.token);
   response.json({
-    token,
+    csrfToken: session.csrfToken,
     user: {
       id: String(user.id),
       email: user.email,
@@ -42,7 +44,13 @@ router.post('/login', validateBody(loginSchema), async (request, response) => {
 });
 
 router.get('/me', authenticate, (request, response) => {
-  response.json({ user: request.user });
+  response.json({ user: request.user, csrfToken: request.csrfToken });
+});
+
+router.post('/logout', authenticate, async (request, response) => {
+  await deleteSession(request.sessionTokenHash);
+  clearSessionCookie(response);
+  response.status(204).end();
 });
 
 export default router;

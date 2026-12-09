@@ -1,8 +1,9 @@
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import request from 'supertest';
 
-process.env.JWT_SECRET ??= 'test-only-secret-that-is-long-enough-123';
+process.env.NODE_ENV ??= 'test';
 process.env.DB_HOST ??= '127.0.0.1';
 process.env.DB_USER ??= 'root';
 process.env.DB_NAME ??= 'badge_management';
@@ -14,8 +15,12 @@ const [{ app }, { pool }] = await Promise.all([
 ]);
 
 const generatedEmails = [];
+const sessionHashes = [];
 
 after(async () => {
+  if (sessionHashes.length) {
+    await pool.query('DELETE FROM user_sessions WHERE token_hash IN (?)', [sessionHashes]);
+  }
   if (generatedEmails.length) {
     await pool.query('DELETE FROM users WHERE email IN (?)', [generatedEmails]);
   }
@@ -25,9 +30,20 @@ after(async () => {
 async function login(email, password) {
   const response = await request(app)
     .post('/api/auth/login')
+    .set('Origin', 'http://localhost:4200')
     .send({ email, password });
   assert.equal(response.status, 200);
-  return response.body;
+  const cookie = response.headers['set-cookie'][0].split(';')[0];
+  const token = cookie.slice(cookie.indexOf('=') + 1);
+  sessionHashes.push(createHash('sha256').update(token).digest('hex'));
+  return { ...response.body, cookie };
+}
+
+function withSession(requestBuilder, session, csrf = false) {
+  const authenticatedRequest = requestBuilder.set('Cookie', session.cookie);
+  return csrf
+    ? authenticatedRequest.set('X-CSRF-Token', session.csrfToken)
+    : authenticatedRequest;
 }
 
 test('health endpoint responds without authentication', async () => {
@@ -36,7 +52,7 @@ test('health endpoint responds without authentication', async () => {
   assert.deepEqual(response.body, { status: 'ok' });
 });
 
-test('login rejects invalid credentials and returns a role-scoped token', async () => {
+test('login rejects invalid credentials and returns a role-scoped session', async () => {
   const invalid = await request(app)
     .post('/api/auth/login')
     .send({ email: 'admin@example.com', password: 'wrong-password' });
@@ -44,20 +60,17 @@ test('login rejects invalid credentials and returns a role-scoped token', async 
 
   const result = await login(' CLIENT@example.com ', 'Client123!');
   assert.equal(result.user.role, 'client');
-  assert.ok(result.token);
+  assert.ok(result.csrfToken);
+  assert.equal('token' in result, false);
 
-  const me = await request(app)
-    .get('/api/auth/me')
-    .set('Authorization', `Bearer ${result.token}`);
+  const me = await withSession(request(app).get('/api/auth/me'), result);
   assert.equal(me.status, 200);
   assert.equal(me.body.user.email, 'client@example.com');
 });
 
 test('client can create a company-scoped badgeowner but cannot manage clients', async () => {
   const client = await login('client@example.com', 'Client123!');
-  const halls = await request(app)
-    .get('/api/locations/halls')
-    .set('Authorization', `Bearer ${client.token}`);
+  const halls = await withSession(request(app).get('/api/locations/halls'), client);
   assert.equal(halls.status, 200);
   assert.ok(halls.body.halls.length >= 3);
   assert.ok(new Set(halls.body.halls.map((hall) => String(hall.dataCenterId))).size >= 2);
@@ -68,17 +81,14 @@ test('client can create a company-scoped badgeowner but cannot manage clients', 
   );
   assert.ok(rooms.length);
 
-  const denied = await request(app)
-    .get('/api/clients')
-    .set('Authorization', `Bearer ${client.token}`);
+  const denied = await withSession(request(app).get('/api/clients'), client);
   assert.equal(denied.status, 403);
 
   const unique = Date.now();
   const ownerEmail = `test-${unique}@example.com`;
   generatedEmails.push(ownerEmail);
-  const created = await request(app)
-    .post('/api/badgeowners')
-    .set('Authorization', `Bearer ${client.token}`)
+  const created = await withSession(request(app)
+    .post('/api/badgeowners'), client, true)
     .send({
       companyId: '999999',
       email: ownerEmail,
@@ -93,9 +103,8 @@ test('client can create a company-scoped badgeowner but cannot manage clients', 
   assert.equal(created.status, 201);
   assert.equal(created.body.badgeowner.companyId, String(client.user.companyId));
 
-  const noAccess = await request(app)
-    .put(`/api/badgeowners/${created.body.badgeowner.id}/room-access`)
-    .set('Authorization', `Bearer ${client.token}`)
+  const noAccess = await withSession(request(app)
+    .put(`/api/badgeowners/${created.body.badgeowner.id}/room-access`), client, true)
     .send({ roomIds: [] });
   assert.equal(noAccess.status, 403);
 
@@ -113,9 +122,8 @@ test('client can create a company-scoped badgeowner but cannot manage clients', 
   assert.deepEqual(deniedRoom.body, { allowed: false, reason: 'room_access_denied' });
 
   const admin = await login('admin@example.com', 'Superadmin123!');
-  const suspended = await request(app)
-    .patch(`/api/badgeowners/${created.body.badgeowner.id}/status`)
-    .set('Authorization', `Bearer ${admin.token}`)
+  const suspended = await withSession(request(app)
+    .patch(`/api/badgeowners/${created.body.badgeowner.id}/status`), admin, true)
     .send({ status: 'suspended' });
   assert.equal(suspended.status, 200);
   const blockedBadge = await request(app)
@@ -125,9 +133,8 @@ test('client can create a company-scoped badgeowner but cannot manage clients', 
   assert.deepEqual(blockedBadge.body, { allowed: false, reason: 'badge_inactive' });
 
   const self = await login(`test-${unique}@example.com`, 'BadgeOwnerTest123!');
-  const profile = await request(app)
-    .patch('/api/profile')
-    .set('Authorization', `Bearer ${self.token}`)
+  const profile = await withSession(request(app)
+    .patch('/api/profile'), self, true)
     .send({ firstName: 'Updated', lastName: 'Owner', phone: '555-0100' });
   assert.equal(profile.status, 200);
   assert.equal(profile.body.profile.firstName, 'Updated');
@@ -135,16 +142,14 @@ test('client can create a company-scoped badgeowner but cannot manage clients', 
 
 test('superadmin can provision NOC and security accounts', async () => {
   const admin = await login('admin@example.com', 'Superadmin123!');
-  const forbidden = await request(app)
-    .get('/api/users')
-    .set('Authorization', `Bearer ${(await login('client@example.com', 'Client123!')).token}`);
+  const forbidden = await withSession(request(app)
+    .get('/api/users'), await login('client@example.com', 'Client123!'));
   assert.equal(forbidden.status, 403);
 
   const email = `security-${Date.now()}@example.com`;
   generatedEmails.push(email);
-  const created = await request(app)
-    .post('/api/users')
-    .set('Authorization', `Bearer ${admin.token}`)
+  const created = await withSession(request(app)
+    .post('/api/users'), admin, true)
     .send({
       email,
       password: 'SecurityTest123!',
@@ -152,13 +157,27 @@ test('superadmin can provision NOC and security accounts', async () => {
     });
   assert.equal(created.status, 201);
   assert.equal(created.body.user.role, 'security');
+
+  const securityUser = await login(email, 'SecurityTest123!');
+  const disabled = await withSession(request(app)
+    .patch(`/api/users/${created.body.user.id}/status`), admin, true)
+    .send({ status: 'disabled' });
+  assert.equal(disabled.status, 200);
+
+  const reenabled = await withSession(request(app)
+    .patch(`/api/users/${created.body.user.id}/status`), admin, true)
+    .send({ status: 'active' });
+  assert.equal(reenabled.status, 200);
+
+  const revokedSession = await withSession(request(app)
+    .get('/api/auth/me'), securityUser);
+  assert.equal(revokedSession.status, 401);
 });
 
 test('temporary badgeowners require expiry and scanner credentials are enforced', async () => {
   const client = await login('client@example.com', 'Client123!');
-  const invalidOwner = await request(app)
-    .post('/api/badgeowners')
-    .set('Authorization', `Bearer ${client.token}`)
+  const invalidOwner = await withSession(request(app)
+    .post('/api/badgeowners'), client, true)
     .send({
       email: `temp-${Date.now()}@example.com`,
       password: 'TemporaryPass123!',

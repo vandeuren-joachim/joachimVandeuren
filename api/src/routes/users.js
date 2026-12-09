@@ -6,6 +6,7 @@ import { ApiError } from '../errors.js';
 import { authenticate } from '../middleware/authenticate.js';
 import { authorize } from '../middleware/authorize.js';
 import { validateBody } from '../middleware/validate.js';
+import { updateUserStatus } from '../session.js';
 
 const router = Router();
 const createAdminSchema = z.object({
@@ -64,10 +65,7 @@ router.patch('/:id/status', validateBody(statusSchema), async (request, response
   if (!users.length) {
     throw new ApiError(404, 'USER_NOT_FOUND', 'Administrative user was not found.');
   }
-  await pool.execute(
-    `UPDATE users SET status = ? WHERE id = ?`,
-    [request.body.status, request.params.id]
-  );
+  await updateUserStatus(request.params.id, request.body.status);
   response.json({ id: request.params.id, status: request.body.status });
 });
 

@@ -1,7 +1,7 @@
 import cors from 'cors';
 import express from 'express';
 import { config } from './config.js';
-import { errorHandler } from './errors.js';
+import { ApiError, errorHandler } from './errors.js';
 import authRouter from './routes/auth.js';
 import companiesRouter from './routes/companies.js';
 import clientsRouter from './routes/clients.js';
@@ -13,8 +13,24 @@ import scannerRouter from './routes/scanner.js';
 
 export const app = express();
 
-app.use(cors({ origin: config.APP_ORIGIN }));
+const appOrigin = new URL(config.APP_ORIGIN).origin;
+app.use(cors({ origin: appOrigin, credentials: true }));
 app.use(express.json({ limit: '1mb' }));
+app.use((request, _response, next) => {
+  if (['GET', 'HEAD', 'OPTIONS'].includes(request.method)) {
+    next();
+    return;
+  }
+
+  const origin = request.get('origin');
+  const fetchSite = request.get('sec-fetch-site');
+  if ((origin && origin !== appOrigin) || fetchSite === 'cross-site') {
+    next(new ApiError(403, 'CROSS_ORIGIN_REQUEST', 'Requests from this origin are not allowed.'));
+    return;
+  }
+
+  next();
+});
 
 app.get('/api/health', (_request, response) => {
   response.json({ status: 'ok' });
