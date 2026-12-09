@@ -1,7 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { FormField, email, form, required, submit } from '@angular/forms/signals';
-import { firstValueFrom } from 'rxjs';
 import { AlertBanner } from '../../components/alert-banner/alert-banner';
 import { Auth } from '../../services/auth';
 import { getErrorMessage } from '../../services/api-error';
@@ -30,7 +29,7 @@ export class Login {
     submit(this.loginForm, async () => {
       this.isLoading.set(true);
       try {
-        await firstValueFrom(this.auth.login(this.credentials().email, this.credentials().password));
+        await this.auth.login(this.credentials().email, this.credentials().password);
         await this.router.navigateByUrl('/dashboard');
       } catch (error) {
         this.error.set(getErrorMessage(error));

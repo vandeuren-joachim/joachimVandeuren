@@ -1,6 +1,4 @@
-import { HttpClient } from '@angular/common/http';
 import { Service, inject } from '@angular/core';
-import { Observable, map } from 'rxjs';
 import {
   Badgeowner,
   BadgeownerDetails,
@@ -12,84 +10,85 @@ import {
   ManagedUser,
   ServerRoom
 } from '../models/domain';
-import { environment } from '../../environments/environment';
+import { ApiClient } from './api-client';
+import { Auth } from './auth';
 
 @Service()
 export class BadgeApi {
-  private readonly http = inject(HttpClient);
-  private readonly baseUrl = environment.apiUrl;
+  private readonly api = inject(ApiClient);
+  private readonly auth = inject(Auth);
 
-  companies(): Observable<Company[]> {
-    return this.http.get<{ companies: Company[] }>(`${this.baseUrl}/companies`)
-      .pipe(map((response) => response.companies));
+  companies(): Promise<Company[]> {
+    return this.api.get<{ companies: Company[] }>('/companies')
+      .then((response) => response.companies);
   }
 
-  clients(): Observable<ClientAccount[]> {
-    return this.http.get<{ clients: ClientAccount[] }>(`${this.baseUrl}/clients`)
-      .pipe(map((response) => response.clients));
+  clients(): Promise<ClientAccount[]> {
+    return this.api.get<{ clients: ClientAccount[] }>('/clients')
+      .then((response) => response.clients);
   }
 
-  users(): Observable<ManagedUser[]> {
-    return this.http.get<{ users: ManagedUser[] }>(`${this.baseUrl}/users`)
-      .pipe(map((response) => response.users));
+  users(): Promise<ManagedUser[]> {
+    return this.api.get<{ users: ManagedUser[] }>('/users')
+      .then((response) => response.users);
   }
 
-  dataCenters(): Observable<DataCenter[]> {
-    return this.http.get<{ dataCenters: DataCenter[] }>(`${this.baseUrl}/locations/data-centers`)
-      .pipe(map((response) => response.dataCenters));
+  dataCenters(): Promise<DataCenter[]> {
+    return this.api.get<{ dataCenters: DataCenter[] }>('/locations/data-centers')
+      .then((response) => response.dataCenters);
   }
 
-  halls(): Observable<Hall[]> {
-    return this.http.get<{ halls: Hall[] }>(`${this.baseUrl}/locations/halls`)
-      .pipe(map((response) => response.halls));
+  halls(): Promise<Hall[]> {
+    return this.api.get<{ halls: Hall[] }>('/locations/halls')
+      .then((response) => response.halls);
   }
 
-  rooms(): Observable<ServerRoom[]> {
-    return this.http.get<{ rooms: ServerRoom[] }>(`${this.baseUrl}/locations/rooms`)
-      .pipe(map((response) => response.rooms));
+  rooms(): Promise<ServerRoom[]> {
+    return this.api.get<{ rooms: ServerRoom[] }>('/locations/rooms')
+      .then((response) => response.rooms);
   }
 
-  badgeowners(): Observable<Badgeowner[]> {
-    return this.http.get<{ badgeowners: Badgeowner[] }>(`${this.baseUrl}/badgeowners`)
-      .pipe(map((response) => response.badgeowners));
+  badgeowners(): Promise<Badgeowner[]> {
+    return this.api.get<{ badgeowners: Badgeowner[] }>('/badgeowners')
+      .then((response) => response.badgeowners);
   }
 
-  badgeowner(id: string): Observable<BadgeownerDetails> {
-    return this.http.get<{ badgeowner: BadgeownerDetails }>(`${this.baseUrl}/badgeowners/${id}`)
-      .pipe(map((response) => response.badgeowner));
+  badgeowner(id: string): Promise<BadgeownerDetails> {
+    return this.api.get<{ badgeowner: BadgeownerDetails }>(`/badgeowners/${id}`)
+      .then((response) => response.badgeowner);
   }
 
-  profile(): Observable<BadgeownerProfile> {
-    return this.http.get<{ profile: BadgeownerProfile }>(`${this.baseUrl}/profile`)
-      .pipe(map((response) => response.profile));
+  profile(): Promise<BadgeownerProfile> {
+    return this.api.get<{ profile: BadgeownerProfile }>('/profile')
+      .then((response) => response.profile);
   }
 
-  createCompany(name: string) {
-    return this.http.post<{ company: Company }>(`${this.baseUrl}/companies`, { name });
+  createCompany(name: string): Promise<{ company: Company }> {
+    return this.api.post<{ company: Company }>('/companies', { name }, this.csrfToken());
   }
 
-  createClient(companyId: number, email: string, password: string) {
-    return this.http.post<{ client: ClientAccount }>(`${this.baseUrl}/clients`, {
-      companyId,
-      email,
-      password
-    });
+  createClient(companyId: number, email: string, password: string): Promise<{ client: ClientAccount }> {
+    return this.api.post<{ client: ClientAccount }>('/clients', { companyId, email, password }, this.csrfToken());
   }
 
-  setClientStatus(id: string, status: ClientAccount['status']) {
-    return this.http.patch(`${this.baseUrl}/clients/${id}/status`, { status });
+  setClientStatus(id: string, status: ClientAccount['status']): Promise<{ id: string; status: ClientAccount['status'] }> {
+    return this.api.patch<{ id: string; status: ClientAccount['status'] }>(
+      `/clients/${id}/status`,
+      { status },
+      this.csrfToken()
+    );
   }
 
-  createAdmin(email: string, password: string, role: 'noc_admin' | 'security') {
-    return this.http.post<{ user: ManagedUser }>(`${this.baseUrl}/users`, {
-      email,
-      password,
-      role
-    });
+  createAdmin(email: string, password: string, role: 'noc_admin' | 'security'): Promise<{ user: ManagedUser }> {
+    return this.api.post<{ user: ManagedUser }>('/users', { email, password, role }, this.csrfToken());
   }
 
-  setUserStatus(id: string, status: ManagedUser['status']) {
-    return this.http.patch(`${this.baseUrl}/users/${id}/status`, { status });
+  setUserStatus(id: string, status: ManagedUser['status']): Promise<{ id: string; status: ManagedUser['status'] }> {
+    return this.api.patch<{ id: string; status: ManagedUser['status'] }>(
+      `/users/${id}/status`,
+      { status },
+      this.csrfToken()
+    );
   }
 
   createBadgeowner(owner: {
@@ -103,43 +102,57 @@ export class BadgeApi {
     serialNumber: string;
     ownerType: 'long_term' | 'temporary';
     expiresAt?: string;
-  }) {
-    return this.http.post<{ badgeowner: Badgeowner }>(`${this.baseUrl}/badgeowners`, owner);
+  }): Promise<{ badgeowner: Badgeowner }> {
+    return this.api.post<{ badgeowner: Badgeowner }>('/badgeowners', owner, this.csrfToken());
   }
 
-  setBadgeownerStatus(id: string, status: Badgeowner['status']) {
-    return this.http.patch(`${this.baseUrl}/badgeowners/${id}/status`, { status });
-  }
-
-  setRoomAccess(id: string, roomIds: number[]) {
-    return this.http.put(`${this.baseUrl}/badgeowners/${id}/room-access`, { roomIds });
-  }
-
-  saveProfile(profile: Pick<BadgeownerProfile, 'firstName' | 'lastName' | 'phone'>) {
-    return this.http.patch<{ profile: Pick<BadgeownerProfile, 'firstName' | 'lastName' | 'phone'> }>(
-      `${this.baseUrl}/profile`,
-      profile
+  setBadgeownerStatus(id: string, status: Badgeowner['status']): Promise<{ id: string; status: Badgeowner['status'] }> {
+    return this.api.patch<{ id: string; status: Badgeowner['status'] }>(
+      `/badgeowners/${id}/status`,
+      { status },
+      this.csrfToken()
     );
   }
 
-  createDataCenter(name: string, address: string) {
-    return this.http.post<{ dataCenter: DataCenter }>(
-      `${this.baseUrl}/locations/data-centers`,
-      { name, address }
+  setRoomAccess(id: string, roomIds: number[]): Promise<{ badgeownerId: string; roomIds: string[] }> {
+    return this.api.put<{ badgeownerId: string; roomIds: string[] }>(
+      `/badgeowners/${id}/room-access`,
+      { roomIds },
+      this.csrfToken()
     );
   }
 
-  createHall(dataCenterId: number, name: string) {
-    return this.http.post<{ hall: Hall }>(
-      `${this.baseUrl}/locations/halls`,
-      { dataCenterId, name }
+  saveProfile(
+    profile: Pick<BadgeownerProfile, 'firstName' | 'lastName' | 'phone'>
+  ): Promise<{ profile: Pick<BadgeownerProfile, 'firstName' | 'lastName' | 'phone'> }> {
+    return this.api.patch<{ profile: Pick<BadgeownerProfile, 'firstName' | 'lastName' | 'phone'> }>(
+      '/profile',
+      profile,
+      this.csrfToken()
     );
   }
 
-  createRoom(hallId: number, companyId: number, name: string) {
-    return this.http.post<{ room: ServerRoom }>(
-      `${this.baseUrl}/locations/rooms`,
-      { hallId, companyId, name }
+  createDataCenter(name: string, address: string): Promise<{ dataCenter: DataCenter }> {
+    return this.api.post<{ dataCenter: DataCenter }>(
+      '/locations/data-centers',
+      { name, address },
+      this.csrfToken()
     );
+  }
+
+  createHall(dataCenterId: number, name: string): Promise<{ hall: Hall }> {
+    return this.api.post<{ hall: Hall }>('/locations/halls', { dataCenterId, name }, this.csrfToken());
+  }
+
+  createRoom(hallId: number, companyId: number, name: string): Promise<{ room: ServerRoom }> {
+    return this.api.post<{ room: ServerRoom }>(
+      '/locations/rooms',
+      { hallId, companyId, name },
+      this.csrfToken()
+    );
+  }
+
+  private csrfToken(): string | undefined {
+    return this.auth.csrfToken() ?? undefined;
   }
 }

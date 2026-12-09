@@ -2,7 +2,6 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { FormField, email, form, minLength, required, submit } from '@angular/forms/signals';
 import { Router } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
 import { AlertBanner } from '../../components/alert-banner/alert-banner';
 import {
   Badgeowner,
@@ -195,24 +194,24 @@ export class Dashboard implements OnInit {
     try {
       switch (section) {
         case 'companies':
-          this.companies.set(await firstValueFrom(this.api.companies()));
+          this.companies.set(await this.api.companies());
           break;
         case 'clients':
-          this.clients.set(await firstValueFrom(this.api.clients()));
+          this.clients.set(await this.api.clients());
           if (this.isCompanyAdmin()) {
-            this.companies.set(await firstValueFrom(this.api.companies()));
+            this.companies.set(await this.api.companies());
           }
           break;
         case 'users':
-          this.adminUsers.set(await firstValueFrom(this.api.users()));
+          this.adminUsers.set(await this.api.users());
           break;
         case 'rooms':
-          this.rooms.set(await firstValueFrom(this.api.rooms()));
+          this.rooms.set(await this.api.rooms());
           if (this.isSuperadmin()) {
             const [dataCenters, halls, companies] = await Promise.all([
-              firstValueFrom(this.api.dataCenters()),
-              firstValueFrom(this.api.halls()),
-              firstValueFrom(this.api.companies())
+              this.api.dataCenters(),
+              this.api.halls(),
+              this.api.companies()
             ]);
             this.dataCenters.set(dataCenters);
             this.halls.set(halls);
@@ -221,18 +220,18 @@ export class Dashboard implements OnInit {
           break;
         case 'badgeowners': {
           const [owners, rooms] = await Promise.all([
-            firstValueFrom(this.api.badgeowners()),
-            firstValueFrom(this.api.rooms())
+            this.api.badgeowners(),
+            this.api.rooms()
           ]);
           this.badgeowners.set(owners);
           this.rooms.set(rooms);
           if (this.isCompanyAdmin()) {
-            this.companies.set(await firstValueFrom(this.api.companies()));
+            this.companies.set(await this.api.companies());
           }
           break;
         }
         case 'profile': {
-          const profile = await firstValueFrom(this.api.profile());
+          const profile = await this.api.profile();
           this.profile.set(profile);
           this.profileModel.set({
             firstName: profile.firstName,
@@ -254,7 +253,7 @@ export class Dashboard implements OnInit {
   protected async logout(): Promise<void> {
     this.error.set('');
     try {
-      await firstValueFrom(this.auth.logout());
+      await this.auth.logout();
       await this.router.navigateByUrl('/login');
     } catch (error) {
       this.error.set(getErrorMessage(error));
@@ -273,10 +272,10 @@ export class Dashboard implements OnInit {
     event.preventDefault();
     submit(this.companyForm, async () => {
       await this.runAction(async () => {
-        await firstValueFrom(this.api.createCompany(this.companyModel().name));
+        await this.api.createCompany(this.companyModel().name);
         this.companyModel.set({ name: '' });
         this.notice.set('Company created.');
-        this.companies.set(await firstValueFrom(this.api.companies()));
+        this.companies.set(await this.api.companies());
       });
     });
   }
@@ -286,10 +285,10 @@ export class Dashboard implements OnInit {
     submit(this.dataCenterForm, async () => {
       await this.runAction(async () => {
         const location = this.dataCenterModel();
-        const created = await firstValueFrom(this.api.createDataCenter(location.name, location.address));
+        const created = await this.api.createDataCenter(location.name, location.address);
         this.dataCenterModel.set({ name: '', address: '' });
         this.hallModel.update((hall) => ({ ...hall, dataCenterId: String(created.dataCenter.id) }));
-        this.dataCenters.set(await firstValueFrom(this.api.dataCenters()));
+        this.dataCenters.set(await this.api.dataCenters());
         this.notice.set('Datacenter created.');
       });
     });
@@ -300,10 +299,10 @@ export class Dashboard implements OnInit {
     submit(this.hallForm, async () => {
       await this.runAction(async () => {
         const hall = this.hallModel();
-        const created = await firstValueFrom(this.api.createHall(Number(hall.dataCenterId), hall.name));
+        const created = await this.api.createHall(Number(hall.dataCenterId), hall.name);
         this.hallModel.update((current) => ({ ...current, name: '' }));
         this.roomModel.update((room) => ({ ...room, hallId: String(created.hall.id) }));
-        this.halls.set(await firstValueFrom(this.api.halls()));
+        this.halls.set(await this.api.halls());
         this.notice.set('Hall created.');
       });
     });
@@ -314,13 +313,13 @@ export class Dashboard implements OnInit {
     submit(this.roomForm, async () => {
       await this.runAction(async () => {
         const room = this.roomModel();
-        await firstValueFrom(this.api.createRoom(
+        await this.api.createRoom(
           Number(room.hallId),
           Number(room.companyId),
           room.name
-        ));
+        );
         this.roomModel.update((current) => ({ ...current, name: '' }));
-        this.rooms.set(await firstValueFrom(this.api.rooms()));
+        this.rooms.set(await this.api.rooms());
         this.notice.set('Server room created.');
       });
     });
@@ -331,10 +330,10 @@ export class Dashboard implements OnInit {
     submit(this.clientForm, async () => {
       await this.runAction(async () => {
         const client = this.clientModel();
-        await firstValueFrom(this.api.createClient(Number(client.companyId), client.email, client.password));
+        await this.api.createClient(Number(client.companyId), client.email, client.password);
         this.clientModel.set({ companyId: '', email: '', password: '' });
         this.notice.set('Client account created.');
-        this.clients.set(await firstValueFrom(this.api.clients()));
+        this.clients.set(await this.api.clients());
       });
     });
   }
@@ -344,10 +343,10 @@ export class Dashboard implements OnInit {
     submit(this.adminForm, async () => {
       await this.runAction(async () => {
         const account = this.adminModel();
-        await firstValueFrom(this.api.createAdmin(account.email, account.password, account.role));
+        await this.api.createAdmin(account.email, account.password, account.role);
         this.adminModel.set({ email: '', password: '', role: 'noc_admin' });
         this.notice.set('Administrative account created.');
-        this.adminUsers.set(await firstValueFrom(this.api.users()));
+        this.adminUsers.set(await this.api.users());
       });
     });
   }
@@ -371,7 +370,7 @@ export class Dashboard implements OnInit {
             ? { expiresAt: new Date(owner.expiresAt).toISOString() }
             : {})
         };
-        await firstValueFrom(this.api.createBadgeowner(payload));
+        await this.api.createBadgeowner(payload);
         this.ownerModel.set({
           companyId: '',
           email: '',
@@ -385,7 +384,7 @@ export class Dashboard implements OnInit {
           expiresAt: ''
         });
         this.notice.set('Badgeowner created. Set room access from the badgeowners list.');
-        this.badgeowners.set(await firstValueFrom(this.api.badgeowners()));
+        this.badgeowners.set(await this.api.badgeowners());
       });
     });
   }
@@ -394,7 +393,7 @@ export class Dashboard implements OnInit {
     event.preventDefault();
     submit(this.profileForm, async () => {
       await this.runAction(async () => {
-        await firstValueFrom(this.api.saveProfile(this.profileModel()));
+        await this.api.saveProfile(this.profileModel());
         this.notice.set('Your profile was updated.');
       });
     });
@@ -403,8 +402,8 @@ export class Dashboard implements OnInit {
   protected async changeBadgeownerStatus(owner: Badgeowner): Promise<void> {
     const status = owner.status === 'active' ? 'suspended' : 'active';
     await this.runAction(async () => {
-      await firstValueFrom(this.api.setBadgeownerStatus(String(owner.id), status));
-      this.badgeowners.set(await firstValueFrom(this.api.badgeowners()));
+      await this.api.setBadgeownerStatus(String(owner.id), status);
+      this.badgeowners.set(await this.api.badgeowners());
       this.notice.set(`Badge ${owner.badgeNumber} is now ${status}.`);
     });
   }
@@ -412,7 +411,7 @@ export class Dashboard implements OnInit {
   protected async editRoomAccess(owner: Badgeowner): Promise<void> {
     this.error.set('');
     try {
-      const details = await firstValueFrom(this.api.badgeowner(String(owner.id)));
+      const details = await this.api.badgeowner(String(owner.id));
       this.selectedOwner.set(details);
       this.selectedRoomIds.set(details.rooms.map((room) => Number(room.id)));
     } catch (error) {
@@ -442,21 +441,21 @@ export class Dashboard implements OnInit {
       return;
     }
     await this.runAction(async () => {
-      await firstValueFrom(this.api.setRoomAccess(
+      await this.api.setRoomAccess(
         String(owner.id),
         this.selectedRoomIds()
-      ));
+      );
       this.notice.set('Room access updated.');
       this.selectedOwner.set(null);
-      this.badgeowners.set(await firstValueFrom(this.api.badgeowners()));
+      this.badgeowners.set(await this.api.badgeowners());
     });
   }
 
   protected async changeClientStatus(client: ClientAccount): Promise<void> {
     const status = client.status === 'active' ? 'disabled' : 'active';
     await this.runAction(async () => {
-      await firstValueFrom(this.api.setClientStatus(String(client.id), status));
-      this.clients.set(await firstValueFrom(this.api.clients()));
+      await this.api.setClientStatus(String(client.id), status);
+      this.clients.set(await this.api.clients());
       this.notice.set(`Client account is now ${status}.`);
     });
   }
@@ -464,8 +463,8 @@ export class Dashboard implements OnInit {
   protected async changeUserStatus(user: ManagedUser): Promise<void> {
     const status = user.status === 'active' ? 'disabled' : 'active';
     await this.runAction(async () => {
-      await firstValueFrom(this.api.setUserStatus(String(user.id), status));
-      this.adminUsers.set(await firstValueFrom(this.api.users()));
+      await this.api.setUserStatus(String(user.id), status);
+      this.adminUsers.set(await this.api.users());
       this.notice.set(`Account is now ${status}.`);
     });
   }

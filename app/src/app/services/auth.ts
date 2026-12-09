@@ -1,59 +1,57 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Service, computed, inject, signal } from '@angular/core';
-import { Observable, catchError, map, of, shareReplay, tap, throwError } from 'rxjs';
-import { environment } from '../../environments/environment';
 import { AuthResponse, User } from '../models/user';
+import { ApiClient } from './api-client';
+import { ApiRequestError } from './api-error';
 
 @Service()
 export class Auth {
-  private readonly http = inject(HttpClient);
+  private readonly api = inject(ApiClient);
   readonly currentUser = signal<User | null>(null);
   readonly csrfToken = signal<string | null>(null);
   readonly isAuthenticated = computed(() => this.currentUser() !== null);
   private sessionChecked = false;
-  private restoreSessionRequest?: Observable<User | null>;
+  private restoreSessionRequest?: Promise<User | null>;
 
   constructor() {
     sessionStorage.removeItem('accessToken');
     sessionStorage.removeItem('currentUser');
   }
 
-  login(email: string, password: string) {
-    return this.http
-      .post<AuthResponse>(`${environment.apiUrl}/auth/login`, { email, password })
-      .pipe(tap((response) => this.setSession(response)));
+  async login(email: string, password: string): Promise<void> {
+    const response = await this.api.post<AuthResponse>('/auth/login', { email, password });
+    this.setSession(response);
   }
 
-  restoreSession(): Observable<User | null> {
+  restoreSession(): Promise<User | null> {
     if (this.sessionChecked) {
-      return of(this.currentUser());
+      return Promise.resolve(this.currentUser());
     }
     if (this.restoreSessionRequest) {
       return this.restoreSessionRequest;
     }
 
-    this.restoreSessionRequest = this.http
-      .get<AuthResponse>(`${environment.apiUrl}/auth/me`)
-      .pipe(
-        tap((response) => this.setSession(response)),
-        map((response) => response.user),
-        catchError((error: unknown) => {
-          this.restoreSessionRequest = undefined;
-          if (error instanceof HttpErrorResponse && error.status === 401) {
-            this.clearSession();
-            return of(null);
-          }
-          return throwError(() => error);
-        }),
-        shareReplay({ bufferSize: 1, refCount: false })
-      );
+    this.restoreSessionRequest = this.loadSession();
     return this.restoreSessionRequest;
   }
 
-  logout() {
-    return this.http
-      .post<void>(`${environment.apiUrl}/auth/logout`, {})
-      .pipe(tap(() => this.clearSession()));
+  async logout(): Promise<void> {
+    await this.api.post<void>('/auth/logout', {}, this.csrfToken() ?? undefined);
+    this.clearSession();
+  }
+
+  private async loadSession(): Promise<User | null> {
+    try {
+      const response = await this.api.get<AuthResponse>('/auth/me');
+      this.setSession(response);
+      return response.user;
+    } catch (error) {
+      this.restoreSessionRequest = undefined;
+      if (error instanceof ApiRequestError && error.status === 401) {
+        this.clearSession();
+        return null;
+      }
+      throw error;
+    }
   }
 
   private setSession(response: AuthResponse): void {
