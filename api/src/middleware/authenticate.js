@@ -34,6 +34,17 @@ export async function authenticate(request, response, next) {
       return;
     }
 
+    if (user.role === 'client' && user.company_id === null) {
+      await pool.execute('DELETE FROM user_sessions WHERE token_hash = ?', [tokenHash]);
+      clearSessionCookie(response);
+      next(new ApiError(
+        403,
+        'CLIENT_COMPANY_REQUIRED',
+        'Client accounts must be assigned to a company. Contact an administrator.'
+      ));
+      return;
+    }
+
     if (!isSafeMethod(request.method)) {
       const suppliedToken = request.get('x-csrf-token') ?? '';
       const suppliedBuffer = Buffer.from(suppliedToken);
