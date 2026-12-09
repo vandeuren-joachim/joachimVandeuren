@@ -144,13 +144,52 @@ Alle endpoints gebruiken de prefix `/api`. Behalve `GET /health`, `POST /auth/lo
 - Angular CLI MCP voor workspace-detectie, Angular-richtlijnen en build-/testtargets
 - Geïntegreerde browsercontrole voor login, rolafhankelijke navigatie, badgeownerbeheer en locatiebeheer
 
-### Drie belangrijkste prompts
+### Drie belangrijkste prompts (AI)
 
 1. De opdracht om de Express REST API en Angular 22-app te bouwen, met de opgegeven rollen, bedrijfsregels en plaatsing in `/api` en `/app`.
 2. De vraag om eventueel een Create/Manage/View-permissionmodel voor rollen te gebruiken.
 3. De instructie om werk in featurebranches met kleine commits uit te voeren, naar `main` te mergen en extra nadruk te leggen op debuggen en testen.
 
+### Drie belangrijkste prompts (persoonlijk)
+
+<details>
+<summary>1. Projectaanpak en werkwijze</summary>
+
+> /plan Examen fullstack badgemanagement.md
+>
+> This is my assignment, I expect you to use github branches for features, merge them into main when finished, I expect you to commit small amounts of code, so don't just write a bunch of code and then commit entire 1000 line files, if it helps, make a bunch of much smaller steps that would produce much smaller commits, like step 1: create file and structure, step 2: implement x, step 3: implement y, and commit between each step, I expect to see proper commits
+>
+> focus heavily on debug and testing, if something breaks, I want you to think of multiple reasons why it could break, how to fix each break, and try each fix one at a time, making sure to test each fix properly
+>
+> I have the angular mcp, so make use of that
+>
+> for the role system I was thinking of using a permission system, like Create, Manage, View, you can use that however you want, or not use it at all
+>
+> the angular should be in /app and the express should be in /api, and again, small steps and commits, inside feature branches, which are merged into main after
+
+</details>
+
+<details>
+<summary>2. Authenticatie Beveiliging</summary>
+
+> according to my research and looking at OWASP, the most secure way to handle login is using BFF + HttpOnly session cookie
+> explain why you chose to not use that and increase security if need be
+
+</details>
+
+<details>
+<summary>3. RxJS en Observables (HttpClient)</summary>
+
+> my teacher is religiously against using rxjs and observables still, so only use those if there is no other way to get things done, if that's the case explain to me
+
+</details>
+
 ### Aanpassingen en verbeteringen aan gegenereerde code
 
-- De browserauthenticatie is gewijzigd van een uitleesbare JWT in `sessionStorage` naar een opaque server-side sessie achter een `HttpOnly` cookie. Sessietokens worden alleen gehasht opgeslagen, sessies kunnen direct worden ingetrokken en autorisatie controleert steeds de actuele accountstatus.
-- Omdat cookies automatisch meegaan met browseraanvragen, zijn CSRF-tokencontrole, exacte origin-controle en cross-site Fetch Metadata-controle toegevoegd voor schrijfacties.
+
+
+
+## Extra
+
+Volgens mijn research is HttpClient nogsteeds gebruikt in moderne angular 22 code, ookal gebruikt het observables, en het is mogelijk om het om te vormen in een promise via `firstValueFrom`.
+- https://share.google/aimode/DUUDxs7Dnz1yVHpaN
