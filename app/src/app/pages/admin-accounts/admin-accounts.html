@@ -39,14 +39,14 @@
     <div class="table-wrap">
       <table>
         <caption>Superadmin, NOC and Security accounts</caption>
-        <thead><tr><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Action</th></tr></thead>
+        <thead><tr><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col" class="action-column">Action</th></tr></thead>
         <tbody>
           @for (account of adminUsers(); track account.id) {
             <tr>
               <td>{{ account.email }}</td>
               <td>{{ account.role.replace('_', ' ') }}</td>
               <td><span class="status-pill" [class.status-inactive]="account.status !== 'active'">{{ account.status }}</span></td>
-              <td>
+              <td class="action-column">
                 <button class="text-button" type="button" [disabled]="isCurrentUser(account)"
                         [attr.aria-label]="isCurrentUser(account) ? 'Your account cannot be disabled here' : (account.status === 'active' ? 'Disable account' : 'Enable account')"
                         (click)="changeUserStatus(account)">

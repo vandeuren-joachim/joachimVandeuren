@@ -127,7 +127,7 @@ router.get('/rooms', authorize('rooms:read'), async (request, response) => {
      JOIN halls h ON h.id = sr.hall_id
      JOIN data_centers dc ON dc.id = h.data_center_id
      ${where}
-     ORDER BY dc.name, h.name, sr.name`,
+     ORDER BY sr.name, h.name, dc.name, c.name, sr.id`,
     parameters
   );
   response.json({ rooms });

@@ -15,6 +15,8 @@ const [{ app }, { pool }] = await Promise.all([
 ]);
 
 const generatedEmails = [];
+const generatedCompanies = [];
+const generatedRoomNames = [];
 const sessionHashes = [];
 
 after(async () => {
@@ -23,6 +25,12 @@ after(async () => {
   }
   if (generatedEmails.length) {
     await pool.query('DELETE FROM users WHERE email IN (?)', [generatedEmails]);
+  }
+  if (generatedRoomNames.length) {
+    await pool.query('DELETE FROM server_rooms WHERE name IN (?)', [generatedRoomNames]);
+  }
+  if (generatedCompanies.length) {
+    await pool.query('DELETE FROM companies WHERE name IN (?)', [generatedCompanies]);
   }
   await pool.end();
 });
@@ -184,6 +192,120 @@ test('superadmin can provision NOC and security accounts', async () => {
   const revokedSession = await withSession(request(app)
     .get('/api/auth/me'), securityUser);
   assert.equal(revokedSession.status, 401);
+});
+
+test('directory tables sort by their primary column and rooms can share a hall', async () => {
+  const unique = Date.now();
+  const admin = await login('admin@example.com', 'Superadmin123!');
+
+  const nocEmail = `z-role-${unique}@example.com`;
+  const securityEmail = `a-role-${unique}@example.com`;
+  generatedEmails.push(nocEmail, securityEmail);
+  for (const [email, role] of [[nocEmail, 'noc_admin'], [securityEmail, 'security']]) {
+    const created = await withSession(request(app).post('/api/users'), admin, true)
+      .send({ email, password: 'SortingTestPass123!', role });
+    assert.equal(created.status, 201);
+  }
+  const users = await withSession(request(app).get('/api/users'), admin);
+  assert.equal(users.status, 200);
+  const userEmails = users.body.users.map((user) => user.email);
+  assert.deepEqual(userEmails, [...userEmails].sort());
+
+  const companyAName = `A Sort Org ${unique}`;
+  const companyZName = `Z Sort Org ${unique}`;
+  generatedCompanies.push(companyAName, companyZName);
+  const companyA = await withSession(request(app).post('/api/companies'), admin, true)
+    .send({ name: companyAName });
+  const companyZ = await withSession(request(app).post('/api/companies'), admin, true)
+    .send({ name: companyZName });
+  assert.equal(companyA.status, 201);
+  assert.equal(companyZ.status, 201);
+  const companies = await withSession(request(app).get('/api/companies'), admin);
+  assert.equal(companies.status, 200);
+  const companyNames = companies.body.companies.map((company) => company.name);
+  assert.deepEqual(companyNames, [...companyNames].sort());
+
+  const clientZEmail = `z-client-${unique}@example.com`;
+  const clientAEmail = `a-client-${unique}@example.com`;
+  generatedEmails.push(clientZEmail, clientAEmail);
+  const clientZ = await withSession(request(app).post('/api/clients'), admin, true)
+    .send({ companyId: companyA.body.company.id, email: clientZEmail, password: 'SortingTestPass123!' });
+  const clientA = await withSession(request(app).post('/api/clients'), admin, true)
+    .send({ companyId: companyZ.body.company.id, email: clientAEmail, password: 'SortingTestPass123!' });
+  assert.equal(clientZ.status, 201);
+  assert.equal(clientA.status, 201);
+
+  const clients = await withSession(request(app).get('/api/clients'), admin);
+  assert.equal(clients.status, 200);
+  const clientEmails = clients.body.clients.map((client) => client.email);
+  assert.deepEqual(clientEmails, [...clientEmails].sort());
+
+  const client = await login('client@example.com', 'Client123!');
+  const ownerSpecs = [
+    { email: `z-owner-${unique}@example.com`, firstName: 'Zoe', lastName: 'Alpha' },
+    { email: `a-owner-${unique}@example.com`, firstName: 'Amy', lastName: 'Zulu' }
+  ];
+  generatedEmails.push(...ownerSpecs.map((owner) => owner.email));
+  for (const [index, owner] of ownerSpecs.entries()) {
+    const created = await withSession(request(app).post('/api/badgeowners'), client, true)
+      .send({
+        ...owner,
+        password: 'SortingTestPass123!',
+        badgeNumber: `sorting-badge-${index}-${unique}`,
+        serialNumber: `sorting-serial-${index}-${unique}`,
+        ownerType: 'long_term',
+        roomIds: []
+      });
+    assert.equal(created.status, 201);
+  }
+  const badgeowners = await withSession(request(app).get('/api/badgeowners'), client);
+  assert.equal(badgeowners.status, 200);
+  const createdOwners = badgeowners.body.badgeowners
+    .filter((owner) => owner.email.endsWith(`-${unique}@example.com`))
+    .map((owner) => `${owner.firstName} ${owner.lastName}`);
+  assert.deepEqual(createdOwners, ['Amy Zulu', 'Zoe Alpha']);
+
+  const [[company]] = await pool.execute(
+    'SELECT id FROM companies WHERE name = ?',
+    ['Acme Data Services']
+  );
+  const [[hallA]] = await pool.execute(
+    `SELECT h.id FROM halls h
+     JOIN data_centers dc ON dc.id = h.data_center_id
+     WHERE dc.name = ? AND h.name = ?`,
+    ['North DC', 'Hall A']
+  );
+  const [[hallC]] = await pool.execute(
+    `SELECT h.id FROM halls h
+     JOIN data_centers dc ON dc.id = h.data_center_id
+     WHERE dc.name = ? AND h.name = ?`,
+    ['South DC', 'Hall C']
+  );
+  assert.ok(company && hallA && hallC);
+
+  const roomNames = [`AAA Sort Room ${unique}`, `ZZZ Sort Room ${unique}`];
+  generatedRoomNames.push(...roomNames);
+  for (const [name, hallId] of [[roomNames[1], hallA.id], [roomNames[0], hallC.id]]) {
+    const created = await withSession(request(app).post('/api/locations/rooms'), admin, true)
+      .send({ hallId, companyId: company.id, name });
+    assert.equal(created.status, 201);
+  }
+
+  const rooms = await withSession(request(app).get('/api/locations/rooms'), admin);
+  assert.equal(rooms.status, 200);
+  const createdRooms = rooms.body.rooms.filter((room) => roomNames.includes(room.name));
+  assert.deepEqual(createdRooms.map((room) => room.name), roomNames);
+
+  const companyRooms = await withSession(request(app).get('/api/locations/rooms'), client);
+  const roomsInHallA = companyRooms.body.rooms.filter((room) => String(room.hallId) === String(hallA.id));
+  const roomInHallA = companyRooms.body.rooms.find((room) => room.name === roomNames[1]);
+  assert.ok(roomInHallA);
+  assert.equal(String(roomInHallA.hallId), String(hallA.id));
+  assert.ok(roomsInHallA.some((room) => room.name === 'Acme Room 01'));
+  assert.ok(roomsInHallA.length >= 2);
+  assert.ok(companyRooms.body.rooms.every((room) => String(room.companyId) === client.user.companyId));
+  assert.ok(new Set(companyRooms.body.rooms.map((room) => String(room.hallId))).size >= 3);
+  assert.ok(new Set(companyRooms.body.rooms.map((room) => String(room.dataCenterId))).size >= 2);
 });
 
 test('temporary badgeowners require expiry and scanner credentials are enforced', async () => {
