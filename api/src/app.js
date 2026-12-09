@@ -6,6 +6,10 @@ import authRouter from './routes/auth.js';
 import companiesRouter from './routes/companies.js';
 import clientsRouter from './routes/clients.js';
 import usersRouter from './routes/users.js';
+import locationsRouter from './routes/locations.js';
+import badgeownersRouter from './routes/badgeowners.js';
+import profileRouter from './routes/profile.js';
+import scannerRouter from './routes/scanner.js';
 
 export const app = express();
 
@@ -20,6 +24,10 @@ app.use('/api/auth', authRouter);
 app.use('/api/companies', companiesRouter);
 app.use('/api/clients', clientsRouter);
 app.use('/api/users', usersRouter);
+app.use('/api/locations', locationsRouter);
+app.use('/api/badgeowners', badgeownersRouter);
+app.use('/api/profile', profileRouter);
+app.use('/api/scanner', scannerRouter);
 
 app.use((_request, response) => {
   response.status(404).json({
